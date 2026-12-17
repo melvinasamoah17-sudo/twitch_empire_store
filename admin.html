@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Owner page · Twitchempire Store</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar"><div class="in">
+  <h1>Twitchempire Store · Owner page</h1>
+  <a href="index.html" style="color:#fff">View showroom</a>
+  <button id="out" class="hidden">Sign out</button>
+</div></header>
+
+<main class="wrap">
+  <div id="demo" class="msg hidden">Demo mode: Firebase is not set up yet, so products are saved only in this browser. Any email and password will sign you in.</div>
+
+  <section id="login" class="panel hidden" style="max-width:420px;margin:40px auto">
+    <h2>Sign in</h2>
+    <form id="loginForm">
+      <label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
+      <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+      <p id="loginErr" class="out"></p>
+      <button class="primary" type="submit">Sign in</button>
+    </form>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="two">
+      <form id="form" class="panel">
+        <h2 id="formTitle">Add a product</h2>
+        <input type="hidden" id="pid">
+        <label for="name">Product name</label><input id="name" required placeholder="e.g. Gari (white)">
+        <label for="unit">Sold per</label><input id="unit" placeholder="e.g. 1 kg bag, tin, tuber">
+        <div class="two">
+          <div><label for="ghs">Price in Ghana cedis (GH₵)</label><input id="ghs" type="number" min="0" step="0.01" required></div>
+          <div><label for="gbp">Price in pounds (£)</label><input id="gbp" type="number" min="0" step="0.01" required></div>
+        </div>
+        <label for="stock">Quantity in stock</label><input id="stock" type="number" min="0" step="1" required>
+        <label for="photo">Photo</label><input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
+        <img id="preview" class="thumb hidden" alt="" style="width:120px;height:120px;margin-top:8px">
+        <p id="formErr" class="out"></p>
+        <div class="row" style="margin-top:12px">
+          <button class="primary" type="submit" id="saveBtn">Save product</button>
+          <button class="ghost" type="button" id="cancel">Clear</button>
+        </div>
+      </form>
+
+      <div class="panel">
+        <h2>Your products</h2>
+        <p class="note" id="count"></p>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th></th><th>Product</th><th>GH₵</th><th>£</th><th>Stock</th><th></th></tr></thead>
+          <tbody id="list"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  let products = [], photoUrl = "";
+
+  async function boot() {
+    if (!Store.live) $("demo").classList.remove("hidden");
+    const ok = await Store.isSignedIn();
+    $("login").classList.toggle("hidden", ok);
+    $("app").classList.toggle("hidden", !ok);
+    $("out").classList.toggle("hidden", !ok);
+    if (ok) load();
+  }
+
+  async function load() {
+    try { products = await Store.listProducts(); }
+    catch (e) { $("count").textContent = "Could not load products: " + e.message; return; }
+    $("count").textContent = products.length ? products.length + " products" : "No products yet. Add your first one on the left.";
+    $("list").innerHTML = products.map(p => `<tr>
+      <td>${safeUrl(p.image_url) ? `<img class="thumb" src="${esc(p.image_url)}" alt="">` : `<span class="thumb" style="display:inline-block"></span>`}</td>
+      <td><strong>${esc(p.name)}</strong><br><span class="note">${esc(p.unit)}</span></td>
+      <td>${Number(p.price_ghs).toFixed(2)}</td><td>${Number(p.price_gbp).toFixed(2)}</td>
+      <td class="${p.stock > 0 ? "" : "out"}">${p.stock > 0 ? p.stock : "Out"}</td>
+      <td><div class="row"><button class="ghost" data-edit="${esc(p.id)}">Edit</button><button class="ghost" data-del="${esc(p.id)}">Delete</button></div></td>
+    </tr>`).join("");
+  }
+
+  function clearForm() {
+    $("form").reset(); $("pid").value = ""; photoUrl = "";
+    $("preview").classList.add("hidden"); $("formTitle").textContent = "Add a product"; $("formErr").textContent = "";
+  }
+
+  $("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); $("loginErr").textContent = "";
+    try {
+      await Store.signIn($("email").value, $("pw").value);
+      boot();
+    } catch (err) { $("loginErr").textContent = "Sign-in failed: " + err.message; }
+  });
+
+  $("out").addEventListener("click", async () => { await Store.signOut(); boot(); });
+
+  $("photo").addEventListener("change", () => {
+    const f = $("photo").files[0]; if (!f) return;
+    $("preview").src = URL.createObjectURL(f); $("preview").classList.remove("hidden");
+  });
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault(); $("formErr").textContent = ""; $("saveBtn").disabled = true;
+    const oldUrl = photoUrl, f = $("photo").files[0];
+    let newUrl = "";
+    try {
+      if (f) newUrl = await Store.uploadPhoto(f);
+      await Store.saveProduct({
+        ...($("pid").value ? { id: $("pid").value } : {}),
+        name: $("name").value.trim(), unit: $("unit").value.trim(),
+        price_ghs: Number($("ghs").value), price_gbp: Number($("gbp").value),
+        stock: Math.max(0, parseInt($("stock").value, 10) || 0),
+        image_url: newUrl || oldUrl || null
+      });
+      if (newUrl && oldUrl) Store.deletePhoto(oldUrl);   // photo replaced: remove the old one
+      clearForm(); load();
+    } catch (err) {
+      if (newUrl) Store.deletePhoto(newUrl);             // save failed: don't leave the new upload behind
+      $("formErr").textContent = "Could not save: " + err.message;
+    }
+    $("saveBtn").disabled = false;
+  });
+
+  $("cancel").addEventListener("click", clearForm);
+
+  $("list").addEventListener("click", async (e) => {
+    const ed = e.target.closest("[data-edit]"), del = e.target.closest("[data-del]");
+    if (ed) {
+      const p = products.find(x => String(x.id) === ed.dataset.edit); if (!p) return;
+      clearForm();
+      $("pid").value = p.id; $("name").value = p.name; $("unit").value = p.unit || "";
+      $("ghs").value = p.price_ghs; $("gbp").value = p.price_gbp; $("stock").value = p.stock;
+      photoUrl = p.image_url || "";
+      if (safeUrl(photoUrl)) { $("preview").src = photoUrl; $("preview").classList.remove("hidden"); }
+      $("formTitle").textContent = "Edit " + p.name;
+      $("form").scrollIntoView({ behavior: "smooth" });
+    }
+    if (del) {
+      if (del.dataset.confirm !== "1") { del.dataset.confirm = "1"; del.textContent = "Tap again to delete"; return; }
+      const p = products.find(x => String(x.id) === del.dataset.del);
+      try {
+        await Store.deleteProduct(del.dataset.del);
+        if (p && p.image_url) Store.deletePhoto(p.image_url);
+        load();
+      }
+      catch (err) { $("count").textContent = "Could not delete: " + err.message; }
+    }
+  });
+
+  boot();
+}
+</script>
+</body>
+</html>

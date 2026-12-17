@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twitchempire Store</title>
+<meta name="description" content="Order foodstuffs from Twitchempire Store in Ghana and the UK. Pick your location, choose your items and send your order on WhatsApp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar"><div class="in">
+  <h1><a href="#" style="text-decoration:none">Twitchempire Store</a></h1>
+  <button id="locBtnTop" type="button">Change location</button>
+</div></header>
+
+<!-- SHOWROOM -->
+<div id="shop">
+  <section class="hero"><div class="in">
+    <div>
+      <h2>Foodstuffs delivered in Ghana and the UK</h2>
+      <p>Tap the map where you want your order delivered, or use your current location. We'll show prices in your currency and send your order straight to us on WhatsApp.</p>
+      <div class="row">
+        <button class="ghost" style="color:#fff;border-color:#fff" id="gps" type="button">Use my location</button>
+        <button class="ghost" style="color:#fff;border-color:#fff" id="pickGH" type="button">I'm in Ghana</button>
+        <button class="ghost" style="color:#fff;border-color:#fff" id="pickUK" type="button">I'm in the UK</button>
+      </div>
+      <p class="loc" id="locText">No location chosen yet. Prices are shown in both currencies.</p>
+    </div>
+    <div id="map" role="application" aria-label="Map: tap your delivery location"></div>
+  </div></section>
+
+  <main class="wrap">
+    <div class="row" style="justify-content:space-between;margin:8px 0 16px">
+      <h2 style="font-size:28px">Showroom</h2>
+      <input id="search" type="search" placeholder="Search products" style="max-width:320px">
+    </div>
+    <div id="demo" class="msg hidden">Demo mode: showing products saved in this browser only.</div>
+    <p id="status" class="note">Loading products…</p>
+    <div id="grid" class="grid"></div>
+  </main>
+</div>
+
+<!-- ORDER PAGE -->
+<main id="order" class="wrap hidden">
+  <p><a href="#">← Back to showroom</a></p>
+  <h2 style="font-size:32px;margin-bottom:12px">Your order</h2>
+  <div class="two">
+    <div class="panel">
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th></th></tr></thead>
+        <tbody id="cartRows"></tbody>
+      </table></div>
+      <p class="total" id="total"></p>
+      <p class="note" id="cartEmpty"></p>
+    </div>
+    <form id="orderForm" class="panel">
+      <h3>Delivery details</h3>
+      <label for="cname">Your name</label><input id="cname" autocomplete="name" required>
+      <label for="cphone">Phone number</label><input id="cphone" type="tel" autocomplete="tel" required>
+      <label for="caddr">Delivery address</label><textarea id="caddr" rows="3" required></textarea>
+      <p class="note" id="orderLoc"></p>
+      <label for="cnote">Note (optional)</label><textarea id="cnote" rows="2"></textarea>
+      <p id="orderErr" class="out"></p>
+      <button class="wa" type="submit" style="width:100%;margin-top:12px">Send order on WhatsApp</button>
+      <p class="note">This opens WhatsApp with your order written out. Press send there to place it. We'll confirm price, delivery and payment with you on WhatsApp.</p>
+    </form>
+  </div>
+</main>
+
+<button id="cartBtn" class="primary cartbtn hidden" type="button">View order</button>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const cfg = window.STORE_CONFIG;
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+  let products = [];
+  let cart = load("te_cart", {});          // { productId: qty }
+  let loc = load("te_loc", null);          // { lat, lng, country, region, address }
+
+  // ---------- currency by location ----------
+  const inGhana = (lat, lng) => lat > 4.5 && lat < 11.2 && lng > -3.3 && lng < 1.3;
+  const region = () => loc ? loc.region : null;                 // "GH" | "UK" | null
+  const money = (n, r) => (r === "GH" ? "GH₵ " : "£") + Number(n).toFixed(2);
+  const priceOf = (p, r) => r === "GH" ? p.price_ghs : p.price_gbp;
+  const priceLabel = (p) => region() ? money(priceOf(p, region()), region())
+                                      : `${money(p.price_ghs, "GH")} · ${money(p.price_gbp, "UK")}`;
+
+  // ---------- map ----------
+  const hasMap = !!window.L;
+  const map = hasMap ? L.map("map", { scrollWheelZoom: false }).setView([12, -4], 3) : { on() {}, setView() {}, invalidateSize() {} };
+  if (!hasMap) $("map").classList.add("hidden");
+  if (hasMap) L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"
+  }).addTo(map);
+  let marker = null;
+
+  const dot = (lat, lng) => hasMap ? L.circleMarker([lat, lng], { radius: 10, color: "#b8360f", fillColor: "#f5b301", fillOpacity: 1, weight: 3 }).addTo(map) : null;
+
+  // Only the latest tap counts, and address lookups are spaced 1s apart (Nominatim's limit).
+  let locSeq = 0, lastLookup = 0;
+
+  // approxCountry ("gh" | "gb"): quick pick with no address lookup; the customer types the address.
+  async function setLocation(lat, lng, zoom, approxCountry) {
+    const seq = ++locSeq;
+    if (!hasMap) {} else if (marker) marker.setLatLng([lat, lng]); else marker = dot(lat, lng);
+    if (zoom) map.setView([lat, lng], zoom);
+    let country = approxCountry || (inGhana(lat, lng) ? "gh" : ""), address = "";
+    if (!approxCountry) {
+      $("locText").textContent = "Finding your address…";
+      const wait = lastLookup + 1100 - Date.now();
+      if (wait > 0) await new Promise(ok => setTimeout(ok, wait));
+      if (seq !== locSeq) return;
+      lastLookup = Date.now();
+      try {
+        const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`);
+        const j = await r.json();
+        country = j.address?.country_code || country;
+        address = j.display_name || "";
+      } catch {}
+      if (seq !== locSeq) return;
+    }
+    loc = { lat, lng, country, region: country === "gh" ? "GH" : "UK", address, approx: !!approxCountry };
+    save("te_loc", loc);
+    renderLoc(); renderGrid(); renderCart();
+  }
+
+  function renderLoc() {
+    if (!loc) return;
+    if (!marker) marker = dot(loc.lat, loc.lng);
+    const where = loc.region === "GH" ? "Ghana, prices in GH₵" : (loc.country === "gb" ? "United Kingdom, prices in £" : "Outside Ghana, prices in £");
+    $("locText").textContent = "Delivering to: " + where + (loc.address ? " · " + loc.address : "");
+  }
+
+  map.on("click", (e) => setLocation(e.latlng.lat, e.latlng.lng));
+  $("gps").addEventListener("click", () => {
+    if (!navigator.geolocation) { $("locText").textContent = "Your browser can't share location. Tap the map instead."; return; }
+    $("locText").textContent = "Getting your location…";
+    navigator.geolocation.getCurrentPosition(
+      (p) => setLocation(p.coords.latitude, p.coords.longitude, 15),
+      () => { $("locText").textContent = "Location not shared. Tap the map instead."; },
+      { enableHighAccuracy: true, timeout: 10000 });
+  });
+  // Quick pick: centre of Accra / London; customer types the exact address on the order page.
+  $("pickGH").addEventListener("click", () => setLocation(5.6037, -0.1870, 11, "gh"));
+  $("pickUK").addEventListener("click", () => setLocation(51.5072, -0.1276, 10, "gb"));
+  $("locBtnTop").addEventListener("click", () => { location.hash = ""; scrollTo({ top: 0 }); });
+
+  // ---------- showroom ----------
+  async function loadProducts() {
+    if (!Store.live) $("demo").classList.remove("hidden");
+    try { products = await Store.listProducts(); $("status").textContent = ""; }
+    catch (e) { $("status").textContent = "Could not load products. Please refresh."; return; }
+    // Drop deleted or sold-out items and cap quantities at current stock.
+    for (const id of Object.keys(cart)) {
+      const p = products.find(x => String(x.id) === id);
+      if (!p || !(p.stock > 0)) delete cart[id];
+      else cart[id] = Math.min(cart[id], p.stock);
+    }
+    save("te_cart", cart);
+    renderGrid(); renderCart();
+  }
+
+  function renderGrid() {
+    const q = $("search").value.trim().toLowerCase();
+    const list = products.filter(p => !q || p.name.toLowerCase().includes(q));
+    if (!products.length) $("status").textContent = "No products yet. Please check back soon.";
+    else if (!list.length) $("status").textContent = "No products match your search.";
+    else $("status").textContent = "";
+    $("grid").innerHTML = list.map(p => {
+      const id = esc(p.id), out = p.stock <= 0, inCart = cart[p.id] || 0;
+      return `<article class="card">
+        <div class="ph">${safeUrl(p.image_url) ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">` : "No photo"}</div>
+        <div class="b">
+          <h3>${esc(p.name)}</h3>
+          ${p.unit ? `<span class="note">Per ${esc(p.unit)}</span>` : ""}
+          <span class="price">${esc(priceLabel(p))}</span>
+          <span class="stock ${out ? "out" : ""}">${out ? "Out of stock" : esc(p.stock) + " available"}</span>
+          ${out ? "" : `<div class="qty">
+            <input type="number" min="1" max="${esc(p.stock)}" value="${inCart || 1}" aria-label="Quantity of ${esc(p.name)}" data-q="${id}">
+            <button class="primary" data-add="${id}" type="button">${inCart ? "Update (" + inCart + ")" : "Add to order"}</button>
+          </div>`}
+        </div></article>`;
+    }).join("");
+  }
+
+  $("search").addEventListener("input", renderGrid);
+  $("grid").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-add]"); if (!b) return;
+    const p = products.find(x => String(x.id) === b.dataset.add); if (!p) return;
+    const input = $("grid").querySelector(`[data-q="${CSS.escape(b.dataset.add)}"]`);
+    const n = Math.min(p.stock, Math.max(1, parseInt(input.value, 10) || 1));
+    cart[p.id] = n; save("te_cart", cart); renderGrid(); renderCart();
+  });
+
+  // ---------- order page ----------
+  function cartItems() {
+    return Object.entries(cart).map(([id, qty]) => ({ p: products.find(x => String(x.id) === id), qty })).filter(i => i.p);
+  }
+
+  function renderCart() {
+    const items = cartItems(), r = region();
+    const count = items.reduce((s, i) => s + i.qty, 0);
+    $("cartBtn").textContent = `View order (${count})`;
+    $("cartBtn").classList.toggle("hidden", !count || location.hash === "#order");
+    $("cartRows").innerHTML = items.map(({ p, qty }) => `<tr>
+      <td><strong>${esc(p.name)}</strong>${p.unit ? `<br><span class="note">${esc(p.unit)}</span>` : ""}</td>
+      <td><input type="number" min="1" max="${esc(p.stock)}" value="${qty}" data-cq="${esc(p.id)}" style="width:80px" aria-label="Quantity"></td>
+      <td>${r ? esc(money(priceOf(p, r) * qty, r)) : "Pick location"}</td>
+      <td><button class="ghost" data-rm="${esc(p.id)}" type="button">Remove</button></td></tr>`).join("");
+    $("cartEmpty").textContent = items.length ? "" : "Your order is empty. Go back to the showroom to add products.";
+    $("total").textContent = items.length && r ? "Total: " + money(items.reduce((s, i) => s + priceOf(i.p, r) * i.qty, 0), r) : "";
+    $("orderLoc").textContent = loc ? (loc.approx ? "Please type your full address above." : `Map location: ${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}`) : "Please go back and pick your location on the map first.";
+    if (loc && !$("caddr").value) $("caddr").value = loc.address || "";
+  }
+
+  $("cartRows").addEventListener("change", (e) => {
+    const i = e.target.closest("[data-cq]"); if (!i) return;
+    const p = products.find(x => String(x.id) === i.dataset.cq);
+    cart[i.dataset.cq] = Math.min(p.stock, Math.max(1, parseInt(i.value, 10) || 1));
+    save("te_cart", cart); renderCart(); renderGrid();
+  });
+  $("cartRows").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-rm]"); if (!b) return;
+    delete cart[b.dataset.rm]; save("te_cart", cart); renderCart(); renderGrid();
+  });
+
+  $("orderForm").addEventListener("submit", (e) => {
+    e.preventDefault(); $("orderErr").textContent = "";
+    const items = cartItems(), r = region();
+    if (!items.length) { $("orderErr").textContent = "Your order is empty."; return; }
+    if (!r) { $("orderErr").textContent = "Please pick your location on the map first."; return; }
+    const lines = items.map(({ p, qty }) => `• ${p.name}${p.unit ? " (" + p.unit + ")" : ""} x ${qty} = ${money(priceOf(p, r) * qty, r)}`);
+    const total = money(items.reduce((s, i) => s + priceOf(i.p, r) * i.qty, 0), r);
+    const text = [
+      `New order for ${cfg.storeName}`, "", ...lines, "", `Total: ${total}`, "",
+      `Name: ${$("cname").value.trim()}`, `Phone: ${$("cphone").value.trim()}`,
+      `Address: ${$("caddr").value.trim()}`,
+      loc.approx ? "" : `Map: https://maps.google.com/?q=${loc.lat.toFixed(6)},${loc.lng.toFixed(6)}`,
+      $("cnote").value.trim() ? `Note: ${$("cnote").value.trim()}` : ""
+    ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n").trim();
+    const number = r === "GH" ? cfg.whatsapp.GH : cfg.whatsapp.UK;
+    location.href = `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+  });
+
+  $("cartBtn").addEventListener("click", () => { location.hash = "order"; });
+
+  // ---------- views ----------
+  function route() {
+    const order = location.hash === "#order";
+    $("shop").classList.toggle("hidden", order);
+    $("order").classList.toggle("hidden", !order);
+    renderCart(); scrollTo({ top: 0 });
+    if (!order) setTimeout(() => map.invalidateSize(), 50);
+  }
+  addEventListener("hashchange", route);
+
+  renderLoc(); route(); loadProducts();
+}
+</script>
+</body>
+</html>

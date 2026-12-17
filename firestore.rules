@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Admins: User UIDs from Firebase console > Authentication > Users.
+    // To add an admin, add their UID to this list (keep the same list in storage.rules).
+    function isAdmin() {
+      return request.auth != null && request.auth.uid in [
+        "mHvYZG0w2VS2HuztnaJ7RmvRGrq2"   // twitchempireinfo@gmail.com
+      ];
+    }
+
+    // Anyone can see products; only admins can change them.
+    match /products/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
