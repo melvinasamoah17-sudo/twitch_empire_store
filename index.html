@@ -12,43 +12,68 @@
 </head>
 <body>
 <header class="bar"><div class="in">
-  <h1><a href="#" style="text-decoration:none">Twitchempire Store</a></h1>
-  <button id="locBtnTop" type="button">Change location</button>
+  <a href="#" class="brand"><span class="logo" aria-hidden="true">TE</span><span>Twitchempire <b>Store</b></span></a>
+  <nav class="nav"><a href="#showroom" data-scroll="showroom">Showroom</a><a href="#how" data-scroll="how">How it works</a></nav>
+  <button id="locBtnTop" class="chip" type="button">📍 <span id="locShort">Choose location</span></button>
 </div></header>
 
 <!-- SHOWROOM -->
 <div id="shop">
   <section class="hero"><div class="in">
-    <div>
-      <h2>Foodstuffs delivered in Ghana and the UK</h2>
-      <p>Tap the map where you want your order delivered, or use your current location. We'll show prices in your currency and send your order straight to us on WhatsApp.</p>
+    <div class="hero-copy">
+      <span class="eyebrow">🇬🇭 Ghana · 🇬🇧 United Kingdom</span>
+      <h2>Home foodstuffs, <em>delivered to your door</em></h2>
+      <p>Choose where you are and we'll show prices in your currency. Add what you need, and your order goes straight to us on WhatsApp.</p>
       <div class="row">
-        <button class="ghost" style="color:#fff;border-color:#fff" id="gps" type="button">Use my location</button>
-        <button class="ghost" style="color:#fff;border-color:#fff" id="pickGH" type="button">I'm in Ghana</button>
-        <button class="ghost" style="color:#fff;border-color:#fff" id="pickUK" type="button">I'm in the UK</button>
+        <button class="accent" id="gps" type="button">📍 Use my location</button>
+        <button class="ghost-light" id="pickGH" type="button">🇬🇭 I'm in Ghana</button>
+        <button class="ghost-light" id="pickUK" type="button">🇬🇧 I'm in the UK</button>
       </div>
       <p class="loc" id="locText">No location chosen yet. Prices are shown in both currencies.</p>
     </div>
-    <div id="map" role="application" aria-label="Map: tap your delivery location"></div>
+    <figure class="map-card">
+      <div id="map" role="application" aria-label="Map: tap your delivery location"></div>
+      <figcaption>Tap the map to set your delivery spot</figcaption>
+    </figure>
   </div></section>
 
-  <main class="wrap">
-    <div class="row" style="justify-content:space-between;margin:8px 0 16px">
-      <h2 style="font-size:28px">Showroom</h2>
-      <input id="search" type="search" placeholder="Search products" style="max-width:320px">
+  <section class="trust"><div class="in">
+    <div><span aria-hidden="true">💷</span><p><b>Your currency</b><br>GH₵ in Ghana, £ in the UK</p></div>
+    <div><span aria-hidden="true">💬</span><p><b>Order on WhatsApp</b><br>No account or card needed</p></div>
+    <div><span aria-hidden="true">🚚</span><p><b>Delivery</b><br>Across Ghana and the UK</p></div>
+  </div></section>
+
+  <main class="wrap" id="showroom">
+    <div class="section-head">
+      <div><span class="kicker">Showroom</span><h2>Shop our products</h2></div>
+      <input id="search" type="search" placeholder="🔍 Search products" aria-label="Search products">
     </div>
+    <div id="cats" class="cats" role="group" aria-label="Filter by category"></div>
     <div id="demo" class="msg hidden">Demo mode: showing products saved in this browser only.</div>
-    <p id="status" class="note">Loading products…</p>
-    <div id="grid" class="grid"></div>
+    <p id="status" class="note"></p>
+    <div id="grid" class="grid">
+      <div class="card skel"></div><div class="card skel"></div><div class="card skel"></div><div class="card skel"></div>
+    </div>
   </main>
+
+  <section class="how" id="how"><div class="wrap">
+    <span class="kicker">How it works</span><h2>Order in three easy steps</h2>
+    <ol class="steps">
+      <li><b>Choose your location</b><span>Tap the map or pick Ghana or the UK. Prices switch to your currency.</span></li>
+      <li><b>Add your items</b><span>Pick quantities from the showroom and review your order.</span></li>
+      <li><b>Send on WhatsApp</b><span>Your order opens in WhatsApp. We confirm delivery and payment with you there.</span></li>
+    </ol>
+  </div></section>
 </div>
 
 <!-- ORDER PAGE -->
 <main id="order" class="wrap hidden">
-  <p><a href="#">← Back to showroom</a></p>
-  <h2 style="font-size:32px;margin-bottom:12px">Your order</h2>
-  <div class="two">
+  <p><a href="#" class="back">← Back to showroom</a></p>
+  <span class="kicker">Checkout</span>
+  <h2 class="page-title">Your order</h2>
+  <div class="two order-grid">
     <div class="panel">
+      <h3>Items</h3>
       <div style="overflow-x:auto"><table>
         <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th></th></tr></thead>
         <tbody id="cartRows"></tbody>
@@ -70,6 +95,18 @@
   </div>
 </main>
 
+<footer class="foot"><div class="in">
+  <div>
+    <a href="#" class="brand"><span class="logo" aria-hidden="true">TE</span><span>Twitchempire <b>Store</b></span></a>
+    <p class="note">Foodstuffs for homes in Ghana and the United Kingdom.</p>
+  </div>
+  <div>
+    <b>Talk to us on WhatsApp</b>
+    <p><a id="waGH" target="_blank" rel="noopener">🇬🇭 Ghana</a><br><a id="waUK" target="_blank" rel="noopener">🇬🇧 United Kingdom</a></p>
+  </div>
+  <p class="note copy">© <span id="year"></span> Twitchempire Store</p>
+</div></footer>
+
 <button id="cartBtn" class="primary cartbtn hidden" type="button">View order</button>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -84,7 +121,7 @@
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-  let products = [];
+  let products = [], loaded = false;
   let cart = load("te_cart", {});          // { productId: qty }
   let loc = load("te_loc", null);          // { lat, lng, country, region, address }
 
@@ -140,6 +177,7 @@
     if (!marker) marker = dot(loc.lat, loc.lng);
     const where = loc.region === "GH" ? "Ghana, prices in GH₵" : (loc.country === "gb" ? "United Kingdom, prices in £" : "Outside Ghana, prices in £");
     $("locText").textContent = "Delivering to: " + where + (loc.address ? " · " + loc.address : "");
+    $("locShort").textContent = loc.region === "GH" ? "Ghana · GH₵" : (loc.country === "gb" ? "UK · £" : "Abroad · £");
   }
 
   map.on("click", (e) => setLocation(e.latlng.lat, e.latlng.lng));
@@ -154,13 +192,27 @@
   // Quick pick: centre of Accra / London; customer types the exact address on the order page.
   $("pickGH").addEventListener("click", () => setLocation(5.6037, -0.1870, 11, "gh"));
   $("pickUK").addEventListener("click", () => setLocation(51.5072, -0.1276, 10, "gb"));
-  $("locBtnTop").addEventListener("click", () => { location.hash = ""; scrollTo({ top: 0 }); });
+  $("locBtnTop").addEventListener("click", () => {
+    if (location.hash === "#order") location.hash = "";
+    setTimeout(() => scrollTo({ top: 0, behavior: "smooth" }), 60);
+  });
+  // In-page links: scroll without touching the hash (the hash is used for showroom/order views).
+  document.querySelectorAll("[data-scroll]").forEach(a => a.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (location.hash === "#order") location.hash = "";
+    setTimeout(() => $(a.dataset.scroll).scrollIntoView({ behavior: "smooth" }), 60);
+  }));
+
+  // ---------- footer ----------
+  $("waGH").href = "https://wa.me/" + cfg.whatsapp.GH;
+  $("waUK").href = "https://wa.me/" + cfg.whatsapp.UK;
+  $("year").textContent = new Date().getFullYear();
 
   // ---------- showroom ----------
   async function loadProducts() {
     if (!Store.live) $("demo").classList.remove("hidden");
-    try { products = await Store.listProducts(); $("status").textContent = ""; }
-    catch (e) { $("status").textContent = "Could not load products. Please refresh."; return; }
+    try { products = await Store.listProducts(); loaded = true; $("status").textContent = ""; }
+    catch (e) { $("grid").innerHTML = ""; $("status").textContent = "Could not load products. Please refresh."; return; }
     // Drop deleted or sold-out items and cap quantities at current stock.
     for (const id of Object.keys(cart)) {
       const p = products.find(x => String(x.id) === id);
@@ -168,24 +220,42 @@
       else cart[id] = Math.min(cart[id], p.stock);
     }
     save("te_cart", cart);
-    renderGrid(); renderCart();
+    renderCats(); renderGrid(); renderCart();
   }
 
+  // ---------- categories ----------
+  let cat = "";
+  function renderCats() {
+    const cats = [...new Set(products.map(p => (p.category || "").trim()).filter(Boolean))].sort();
+    if (cat && !cats.includes(cat)) cat = "";
+    $("cats").innerHTML = cats.length ? ["", ...cats].map(c =>
+      `<button type="button" class="chip${c === cat ? " on" : ""}" data-cat="${esc(c)}" aria-pressed="${c === cat}">${c ? esc(c) : "All"}</button>`).join("") : "";
+  }
+  $("cats").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cat]"); if (!b) return;
+    cat = b.dataset.cat; renderCats(); renderGrid();
+  });
+
   function renderGrid() {
+    if (!loaded) return;   // keep the loading placeholders until products arrive
     const q = $("search").value.trim().toLowerCase();
-    const list = products.filter(p => !q || p.name.toLowerCase().includes(q));
+    const list = products.filter(p => (!q || p.name.toLowerCase().includes(q)) && (!cat || (p.category || "").trim() === cat));
     if (!products.length) $("status").textContent = "No products yet. Please check back soon.";
     else if (!list.length) $("status").textContent = "No products match your search.";
     else $("status").textContent = "";
     $("grid").innerHTML = list.map(p => {
-      const id = esc(p.id), out = p.stock <= 0, inCart = cart[p.id] || 0;
-      return `<article class="card">
-        <div class="ph">${safeUrl(p.image_url) ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">` : "No photo"}</div>
+      const id = esc(p.id), out = p.stock <= 0, low = !out && p.stock <= 5, inCart = cart[p.id] || 0;
+      return `<article class="card${out ? " sold" : ""}">
+        <div class="ph">${safeUrl(p.image_url) ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">` : `<span class="noimg" aria-hidden="true">🧺</span>`}
+          ${out ? `<span class="badge dark">Sold out</span>` : low ? `<span class="badge">Only ${esc(p.stock)} left</span>` : ""}
+          ${inCart ? `<span class="badge incart">✓ ${esc(inCart)} in order</span>` : ""}
+        </div>
         <div class="b">
+          ${p.category ? `<span class="cat">${esc(p.category)}</span>` : ""}
           <h3>${esc(p.name)}</h3>
           ${p.unit ? `<span class="note">Per ${esc(p.unit)}</span>` : ""}
           <span class="price">${esc(priceLabel(p))}</span>
-          <span class="stock ${out ? "out" : ""}">${out ? "Out of stock" : esc(p.stock) + " available"}</span>
+          <span class="stock ${out ? "out" : ""}">${out ? "Out of stock" : esc(p.stock) + " in stock"}</span>
           ${out ? "" : `<div class="qty">
             <input type="number" min="1" max="${esc(p.stock)}" value="${inCart || 1}" aria-label="Quantity of ${esc(p.name)}" data-q="${id}">
             <button class="primary" data-add="${id}" type="button">${inCart ? "Update (" + inCart + ")" : "Add to order"}</button>

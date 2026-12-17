@@ -11,9 +11,9 @@
 </head>
 <body>
 <header class="bar"><div class="in">
-  <h1>Twitchempire Store · Owner page</h1>
-  <a href="index.html" style="color:#fff">View showroom</a>
-  <button id="out" class="hidden">Sign out</button>
+  <a href="index.html" class="brand"><span class="logo" aria-hidden="true">TE</span><span>Twitchempire <b>Store</b> <span class="note">· Owner page</span></span></a>
+  <a href="index.html">View showroom</a>
+  <button id="out" class="ghost hidden">Sign out</button>
 </div></header>
 
 <main class="wrap">
@@ -35,6 +35,8 @@
         <h2 id="formTitle">Add a product</h2>
         <input type="hidden" id="pid">
         <label for="name">Product name</label><input id="name" required placeholder="e.g. Gari (white)">
+        <label for="category">Category (optional)</label><input id="category" list="catList" placeholder="e.g. Grains, Spices, Drinks">
+        <datalist id="catList"></datalist>
         <label for="unit">Sold per</label><input id="unit" placeholder="e.g. 1 kg bag, tin, tuber">
         <div class="two">
           <div><label for="ghs">Price in Ghana cedis (GH₵)</label><input id="ghs" type="number" min="0" step="0.01" required></div>
@@ -85,10 +87,12 @@
   async function load() {
     try { products = await Store.listProducts(); }
     catch (e) { $("count").textContent = "Could not load products: " + e.message; return; }
+    $("catList").innerHTML = [...new Set(products.map(p => (p.category || "").trim()).filter(Boolean))].sort()
+      .map(c => `<option value="${esc(c)}">`).join("");
     $("count").textContent = products.length ? products.length + " products" : "No products yet. Add your first one on the left.";
     $("list").innerHTML = products.map(p => `<tr>
       <td>${safeUrl(p.image_url) ? `<img class="thumb" src="${esc(p.image_url)}" alt="">` : `<span class="thumb" style="display:inline-block"></span>`}</td>
-      <td><strong>${esc(p.name)}</strong><br><span class="note">${esc(p.unit)}</span></td>
+      <td><strong>${esc(p.name)}</strong><br><span class="note">${esc([p.category, p.unit].filter(Boolean).join(" · "))}</span></td>
       <td>${Number(p.price_ghs).toFixed(2)}</td><td>${Number(p.price_gbp).toFixed(2)}</td>
       <td class="${p.stock > 0 ? "" : "out"}">${p.stock > 0 ? p.stock : "Out"}</td>
       <td><div class="row"><button class="ghost" data-edit="${esc(p.id)}">Edit</button><button class="ghost" data-del="${esc(p.id)}">Delete</button></div></td>
@@ -123,7 +127,7 @@
       if (f) newUrl = await Store.uploadPhoto(f);
       await Store.saveProduct({
         ...($("pid").value ? { id: $("pid").value } : {}),
-        name: $("name").value.trim(), unit: $("unit").value.trim(),
+        name: $("name").value.trim(), unit: $("unit").value.trim(), category: $("category").value.trim(),
         price_ghs: Number($("ghs").value), price_gbp: Number($("gbp").value),
         stock: Math.max(0, parseInt($("stock").value, 10) || 0),
         image_url: newUrl || oldUrl || null
@@ -144,7 +148,7 @@
     if (ed) {
       const p = products.find(x => String(x.id) === ed.dataset.edit); if (!p) return;
       clearForm();
-      $("pid").value = p.id; $("name").value = p.name; $("unit").value = p.unit || "";
+      $("pid").value = p.id; $("name").value = p.name; $("unit").value = p.unit || ""; $("category").value = p.category || "";
       $("ghs").value = p.price_ghs; $("gbp").value = p.price_gbp; $("stock").value = p.stock;
       photoUrl = p.image_url || "";
       if (safeUrl(photoUrl)) { $("preview").src = photoUrl; $("preview").classList.remove("hidden"); }
