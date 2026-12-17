@@ -73,8 +73,96 @@
     async signOut() {
       if (!live) { sessionStorage.removeItem("te_demo_owner"); return; }
       await auth.signOut();
+    },
+
+    // ---------- customer accounts (store pages) ----------
+    // Demo mode keeps one pretend customer per browser.
+    onUser(cb) {
+      if (!live) { demoUserCbs.push(cb); cb(demoGet("te_demo_user", null)); return; }
+      auth.onAuthStateChanged(u => cb(u ? { uid: u.uid, email: u.email || "", name: u.displayName || "" } : null));
+    },
+
+    async customerSignUp(name, email, password) {
+      if (!live) return demoSetUser({ uid: "demo-" + Math.random().toString(36).slice(2, 10), email, name });
+      const cred = await auth.createUserWithEmailAndPassword(email, password);
+      if (name) await cred.user.updateProfile({ displayName: name });
+      await db.collection("customers").doc(cred.user.uid).set(
+        { name, email, createdAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    },
+
+    async customerSignIn(email, password) {
+      if (!live) return demoSetUser(demoGet("te_demo_user", null) || { uid: "demo-" + Math.random().toString(36).slice(2, 10), email, name: "" });
+      await auth.signInWithEmailAndPassword(email, password);
+    },
+
+    async googleSignIn() {
+      if (!live) throw new Error("Google sign-in works once Firebase is set up.");
+      await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+    },
+
+    async resetPassword(email) {
+      if (!live) return;
+      await auth.sendPasswordResetEmail(email);
+    },
+
+    async customerSignOut() {
+      if (!live) return demoSetUser(null);
+      await auth.signOut();
+    },
+
+    async getProfile(uid) {
+      if (!live) return demoGet("te_demo_profile", {});
+      const d = await db.collection("customers").doc(uid).get();
+      return d.exists ? d.data() : {};
+    },
+
+    async saveProfile(uid, data) {
+      if (!live) { demoPut("te_demo_profile", { ...demoGet("te_demo_profile", {}), ...data }); return; }
+      await db.collection("customers").doc(uid).set(data, { merge: true });
+    },
+
+    // ---------- orders ----------
+    async createOrder(order) {
+      if (!live) {
+        const id = Math.random().toString(36).slice(2, 12), code = id.slice(0, 6).toUpperCase();
+        demoPut("te_demo_orders", [{ ...order, id, ref: code, createdAt: Date.now() }, ...demoGet("te_demo_orders", [])]);
+        return { id, ref: code };
+      }
+      const doc = db.collection("orders").doc(), code = doc.id.slice(0, 6).toUpperCase();
+      await doc.set({ ...order, ref: code, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      return { id: doc.id, ref: code };
+    },
+
+    async myOrders(uid) {
+      if (!live) return demoGet("te_demo_orders", []).filter(o => o.uid === uid);
+      const snap = await db.collection("orders").where("uid", "==", uid).get();
+      return snap.docs.map(orderRow).sort((a, b) => b.createdAt - a.createdAt);
+    },
+
+    // Owner page only: the rules allow this for admins.
+    async allOrders(limit = 300) {
+      if (!live) return demoGet("te_demo_orders", []);
+      const snap = await db.collection("orders").orderBy("createdAt", "desc").limit(limit).get();
+      return snap.docs.map(orderRow);
+    },
+
+    async setOrderStatus(id, status) {
+      if (!live) { demoPut("te_demo_orders", demoGet("te_demo_orders", []).map(o => o.id === id ? { ...o, status } : o)); return; }
+      await db.collection("orders").doc(id).update({ status });
     }
   };
+
+  const demoUserCbs = [];
+  function demoGet(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
+  function demoPut(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+  function demoSetUser(u) {
+    if (u) demoPut("te_demo_user", u); else localStorage.removeItem("te_demo_user");
+    demoUserCbs.forEach(cb => cb(u));
+  }
+  function orderRow(d) {
+    const o = d.data();
+    return { id: d.id, ...o, createdAt: o.createdAt && o.createdAt.toMillis ? o.createdAt.toMillis() : Date.now() };
+  }
 
   window.esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   window.safeUrl = (u) => /^(https:\/\/|data:image\/)/.test(u || "") ? u : "";

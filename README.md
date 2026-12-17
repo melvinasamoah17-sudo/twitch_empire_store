@@ -38,3 +38,12 @@ Stock does not go down by itself, because sales are confirmed on WhatsApp. Updat
 1. In Firebase > Authentication > Users, click **Add user** with the new admin's email and a password, and copy their **User UID**.
 2. Add that UID to the admin list in both `firestore.rules` and `storage.rules` (one line each, with a comma after the previous UID).
 3. Publish both rule files again (in the console's **Rules** tabs, or with `firebase deploy --only firestore:rules,storage` from this folder).
+
+## Customer accounts and orders
+
+- Customers can create an account on the **You** page (email and password, or Google). Signed-in customers see their orders and saved addresses there.
+- Orders always go to you on WhatsApp. Orders from signed-in customers are also saved, and appear on the owner page under **Orders**, where you set their status (New, Confirmed, On the way, Delivered, Cancelled). Customers see the status on their account page.
+- Orders from customers who are not signed in are not saved; they arrive on WhatsApp only.
+- Prices in a saved order come from the customer's browser, so always confirm the total on WhatsApp before taking payment.
+- **Google sign-in:** add your site's domain (for example `twitchempirestore.vercel.app`) in Firebase > Authentication > Settings > **Authorized domains**.
+- After changing `firestore.rules`, publish it again (`firebase deploy --only firestore:rules`).

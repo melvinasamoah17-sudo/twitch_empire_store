@@ -30,8 +30,32 @@
     </form>
   </section>
 
+  <section id="notAdmin" class="panel hidden" style="max-width:520px;margin:40px auto">
+    <h2>This account can't manage the store</h2>
+    <p class="note">You're signed in with a customer account. Sign out and sign in with an admin account. To make this account an admin, add its User UID to the admin list in firestore.rules and storage.rules.</p>
+    <p class="note" id="notAdminUid"></p>
+  </section>
+
   <section id="app" class="hidden">
-    <div class="two">
+    <div class="admin-tabs" role="tablist">
+      <button type="button" class="on" data-tab="products" role="tab">Products</button>
+      <button type="button" data-tab="orders" role="tab">Orders <b id="newCount" class="newcount hidden">0</b></button>
+    </div>
+
+    <div id="ordersTab" class="hidden">
+      <div class="panel">
+        <div class="row between"><h2>Customer orders</h2>
+          <select id="statusFilter" aria-label="Show orders with status" style="max-width:220px">
+            <option value="">All orders</option><option value="sent">New (sent)</option><option value="confirmed">Confirmed</option>
+            <option value="on the way">On the way</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+        <p class="note">Orders from customers who were signed in when they checked out. Every order also arrives on WhatsApp. Stock doesn't change by itself: update quantities in Products after a sale.</p>
+        <div id="orders"></div>
+      </div>
+    </div>
+
+    <div class="two" id="productsTab">
       <form id="form" class="panel">
         <h2 id="formTitle">Add a product</h2>
         <input type="hidden" id="pid">
@@ -79,11 +103,55 @@
   async function boot() {
     if (!Store.live) $("demo").classList.remove("hidden");
     const ok = await Store.isSignedIn();
+    // Customers can sign in too: only admins (as listed in the rules) may read all orders.
+    let admin = ok;
+    if (ok) {
+      try { orders = await Store.allOrders(); }
+      catch (e) { if (/permission/i.test(e.code || e.message)) admin = false; }
+    }
     $("login").classList.toggle("hidden", ok);
-    $("app").classList.toggle("hidden", !ok);
+    $("notAdmin").classList.toggle("hidden", !ok || admin);
+    $("app").classList.toggle("hidden", !admin);
     $("out").classList.toggle("hidden", !ok);
-    if (ok) load();
+    if (ok && !admin) $("notAdminUid").textContent = "This account's User UID: " + (firebase.auth().currentUser?.uid || "unknown");
+    if (admin) { load(); renderOrders(); }
   }
+
+  // ---------- orders ----------
+  let orders = [];
+  const STATUSES = [["sent", "New (sent)"], ["confirmed", "Confirmed"], ["on the way", "On the way"], ["delivered", "Delivered"], ["cancelled", "Cancelled"]];
+  const money = (n, r) => (r === "GH" ? "GH₵ " : "£") + Number(n || 0).toFixed(2);
+  function renderOrders() {
+    const f = $("statusFilter").value;
+    const list = orders.filter(o => !f || (o.status || "sent") === f);
+    const fresh = orders.filter(o => (o.status || "sent") === "sent").length;
+    $("newCount").textContent = fresh; $("newCount").classList.toggle("hidden", !fresh);
+    $("orders").innerHTML = list.length ? list.map(o => `<div class="ocard">
+      <div class="row between"><b>Order ${esc(o.ref || o.id)} · ${esc(money(o.total, o.region))}</b>
+        <select data-status="${esc(o.id)}" aria-label="Status of order ${esc(o.ref || "")}" style="max-width:190px">${STATUSES.map(([v, l]) => `<option value="${esc(v)}"${(o.status || "sent") === v ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></div>
+      <span class="note">${esc(new Date(o.createdAt).toLocaleString())} · ${esc(o.region === "GH" ? "Ghana" : "UK")} · ${esc(o.payment || "")}</span>
+      <p class="oitems">${(o.items || []).map(i => `${esc(i.name)}${i.unit ? " (" + esc(i.unit) + ")" : ""} ×${esc(i.qty)}`).join(", ")}</p>
+      <span class="note"><b>${esc(o.name)}</b> · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>${o.email ? " · " + esc(o.email) : ""}</span>
+      <span class="note">${esc(o.address)}${o.map && safeUrl(o.map) ? ` · <a href="${esc(o.map)}" target="_blank" rel="noopener">Map</a>` : ""}</span>
+      ${o.note ? `<span class="note">Note: ${esc(o.note)}</span>` : ""}
+    </div>`).join("") : `<p class="note">No orders ${f ? "with this status" : "yet"}.</p>`;
+  }
+  $("statusFilter").addEventListener("change", renderOrders);
+  $("orders").addEventListener("change", async (e) => {
+    const sel = e.target.closest("[data-status]"); if (!sel) return;
+    try {
+      await Store.setOrderStatus(sel.dataset.status, sel.value);
+      const o = orders.find(x => x.id === sel.dataset.status); if (o) o.status = sel.value;
+      renderOrders();
+    } catch (err) { alert("Could not update the order: " + err.message); }
+  });
+  document.querySelector(".admin-tabs").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-tab]"); if (!b) return;
+    document.querySelectorAll(".admin-tabs [data-tab]").forEach(x => x.classList.toggle("on", x === b));
+    $("productsTab").classList.toggle("hidden", b.dataset.tab !== "products");
+    $("ordersTab").classList.toggle("hidden", b.dataset.tab !== "orders");
+    if (b.dataset.tab === "orders") { try { orders = await Store.allOrders(); } catch {} renderOrders(); }
+  });
 
   async function load() {
     try { products = await Store.listProducts(); }

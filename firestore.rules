@@ -8,11 +8,42 @@ service cloud.firestore {
         "mHvYZG0w2VS2HuztnaJ7RmvRGrq2"   // twitchempireinfo@gmail.com
       ];
     }
+    function signedIn() { return request.auth != null; }
+    function str(v, max) { return v is string && v.size() <= max; }
 
     // Anyone can see products; only admins can change them.
     match /products/{id} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    // Each customer's own profile: name, phone and saved addresses.
+    match /customers/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow write: if signedIn() && request.auth.uid == uid
+                   && request.resource.data.keys().hasOnly(["name", "email", "phone", "addresses", "createdAt"])
+                   && (!("addresses" in request.resource.data) || (request.resource.data.addresses is list && request.resource.data.addresses.size() <= 20));
+    }
+
+    // Orders: a signed-in customer creates their own (status "sent") and reads only theirs.
+    // Admins read all and update the status. Prices are confirmed with the customer on WhatsApp.
+    match /orders/{id} {
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == "sent"
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.keys().hasOnly(["uid", "email", "ref", "items", "region", "currency", "total",
+             "name", "phone", "address", "map", "note", "payment", "status", "createdAt"])
+        && request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 100
+        && request.resource.data.total is number
+        && str(request.resource.data.name, 200) && str(request.resource.data.phone, 50)
+        && str(request.resource.data.address, 1000) && str(request.resource.data.note, 1000)
+        && str(request.resource.data.payment, 100) && str(request.resource.data.ref, 10);
+      allow read: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"])
+        && request.resource.data.status in ["sent", "confirmed", "on the way", "delivered", "cancelled"];
+      allow delete: if isAdmin();
     }
   }
 }
