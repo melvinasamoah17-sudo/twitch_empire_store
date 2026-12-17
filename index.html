@@ -53,6 +53,14 @@
     </div>
   </section>
 
+  <section class="wrap block hidden" id="newArrivals">
+    <div class="section-head">
+      <div><span class="kicker">Just in</span><h2>New arrivals</h2></div>
+      <div class="row nowrap"><button type="button" class="arrow" data-row="newRow" data-dir="-1" aria-label="Scroll new arrivals back">←</button><button type="button" class="arrow" data-row="newRow" data-dir="1" aria-label="Scroll new arrivals forward">→</button></div>
+    </div>
+    <div id="newRow" class="hrow"></div>
+  </section>
+
   <section class="wrap block hidden" id="categories">
     <div class="section-head"><h2>Shop by category</h2><a href="#cats" class="link">See all categories →</a></div>
     <div id="cats" class="cat-cards"></div>
@@ -101,6 +109,12 @@
   </section>
 </main>
 
+<!-- PRODUCT -->
+<main id="v-product" class="view wrap hidden">
+  <nav class="crumbs" id="pCrumbs" aria-label="Breadcrumb"></nav>
+  <div id="pBody"></div>
+</main>
+
 <!-- CART -->
 <main id="v-cart" class="view wrap hidden">
   <h1 class="page-title">Cart (<span id="cartN">0</span>)</h1>
@@ -126,6 +140,10 @@
   <div id="coWhere"></div>
   <form id="orderForm" class="checkout-layout" novalidate>
     <div class="co-main">
+      <section class="panel login-nudge hidden" id="coLogin">
+        <div><b>Ordered with us before?</b><p class="note">Sign in to fill in your details, use saved addresses and order again in one tap.</p></div>
+        <span class="row nowrap"><a href="#account" class="primary btnlink" data-after="checkout" data-authgo="in">Sign in</a><a href="#account" class="ghost btnlink" data-after="checkout" data-authgo="up">Create account</a></span>
+      </section>
       <section class="panel">
         <h3>Delivery details</h3>
         <div id="savedAddr"></div>
@@ -170,18 +188,27 @@
     <p>Your order reference is <b id="doneRef">–</b>. WhatsApp should open with your order written out. <b>Press send in WhatsApp</b> to place it.</p>
     <a id="doneWa" class="wa wide btnlink" target="_blank" rel="noopener">Open WhatsApp again</a>
     <p class="note" id="doneNote"></p>
-    <div class="row center"><a href="#" class="link">Continue shopping</a><a href="#account" class="link" id="doneAcct">View my orders</a></div>
+    <div class="login-nudge hidden" id="doneJoin">
+      <div><b>Make your next order quicker</b><p class="note">Create a free profile to track this order, save your address and order again in one tap.</p></div>
+      <a href="#account" class="primary btnlink" data-authgo="up">Create my profile</a>
+    </div>
+    <div class="row center"><a href="#" class="link">Continue shopping</a><a href="#account" class="link" id="doneAcct" data-authgo="up">View my orders</a></div>
   </div>
 </main>
 
 <!-- ACCOUNT -->
 <main id="v-account" class="view wrap hidden">
   <section id="authBox" class="auth panel">
+    <h1 class="auth-title">Your profile</h1>
+    <ul class="perks">
+      <li><b>↻</b> Order again in one tap</li>
+      <li><b>📦</b> Track every order you send</li>
+      <li><b>📍</b> Save your delivery addresses</li>
+    </ul>
     <div class="auth-tabs" role="tablist">
-      <button type="button" class="on" data-auth="in" role="tab">Sign in</button>
-      <button type="button" data-auth="up" role="tab">Create account</button>
+      <button type="button" class="on" data-auth="in" role="tab" aria-selected="true">Sign in</button>
+      <button type="button" data-auth="up" role="tab" aria-selected="false">Create account</button>
     </div>
-    <p class="note">Sign in to track your orders and save your delivery addresses.</p>
     <form id="authForm" novalidate>
       <div id="nameRow" class="hidden"><label for="aname">Your name</label><input id="aname" autocomplete="name"></div>
       <label for="aemail">Email</label><input id="aemail" type="email" autocomplete="email" required>
@@ -235,7 +262,7 @@
 
   <section id="deviceOrders" class="panel hidden mt">
     <h3>Orders sent from this device</h3>
-    <p class="note">Sign in next time to keep your orders in your account.</p>
+    <p class="note">Create a profile to keep these orders with you on any phone.</p>
     <div id="deviceList"></div>
   </section>
 </main>
@@ -299,8 +326,19 @@
   const region = () => loc ? loc.region : null;                 // "GH" | "UK" | null
   const money = (n, r) => (r === "GH" ? "GH₵ " : "£") + Number(n).toFixed(2);
   const priceOf = (p, r) => Number(r === "GH" ? p.price_ghs : p.price_gbp) || 0;
-  const priceHTML = (p) => region() ? `<span class="price">${esc(money(priceOf(p, region()), region()))}</span>`
-    : `<span class="price">${esc(money(p.price_ghs, "GH"))}<small>${esc(money(p.price_gbp, "UK"))}</small></span>`;
+  // A price left blank by the admin (e.g. no UK price yet) means "ask us"; it can't be ordered in that currency.
+  const hasPrice = (p, r) => { const v = r === "GH" ? p.price_ghs : p.price_gbp; return v != null && v !== "" && Number(v) > 0; };
+  const priceTxt = (p, r) => hasPrice(p, r) ? money(priceOf(p, r), r) : (r === "GH" ? "Price on request" : "UK price on request");
+  const priceHTML = (p) => region() ? `<span class="price${hasPrice(p, region()) ? "" : " ask"}">${esc(priceTxt(p, region()))}</span>`
+    : `<span class="price${hasPrice(p, "GH") ? "" : " ask"}">${esc(hasPrice(p, "GH") ? money(p.price_ghs, "GH") : "Price on request")}<small>${esc(hasPrice(p, "UK") ? money(p.price_gbp, "UK") : "£ on request")}</small></span>`;
+  // Stock left blank by the admin means "not counted": shown as in stock, no limit.
+  const untracked = (p) => p.stock == null || p.stock === "";
+  const isOut = (p) => !untracked(p) && !(Number(p.stock) > 0);
+  const isLow = (p) => !untracked(p) && p.stock > 0 && p.stock <= 5;
+  const maxQ = (p) => untracked(p) ? 99 : Math.max(0, Number(p.stock) || 0);
+  const canBuy = (p, r = region()) => !isOut(p) && (!r || hasPrice(p, r));
+  const stockTxt = (p) => isOut(p) ? "Out of stock" : untracked(p) ? "In stock" : isLow(p) ? `Only ${p.stock} left` : p.stock + " in stock";
+  const badgesHTML = (p) => `${isNew(p) ? `<span class="badge new">New</span>` : ""}${isOut(p) ? `<span class="badge dark">Sold out</span>` : isLow(p) ? `<span class="badge">Only ${esc(p.stock)} left</span>` : ""}`;
   const waNumber = () => region() === "GH" ? cfg.whatsapp.GH : cfg.whatsapp.UK;
 
   // ---------- icons ----------
@@ -308,7 +346,8 @@
   const ICONS = [
     [/grain|rice|gari|maize|corn|cereal/, '<path d="M12 22V8"/><path d="M12 12c-3 0-5-2-5-5 3 0 5 2 5 5z"/><path d="M12 12c3 0 5-2 5-5-3 0-5 2-5 5z"/><path d="M12 17c-3 0-5-2-5-5 3 0 5 2 5 5z"/><path d="M12 17c3 0 5-2 5-5-3 0-5 2-5 5z"/><path d="M12 8c0-2 1-4 0-6-1 2 0 4 0 6z"/>'],
     [/spice|season|pepper|herb|chilli|chili/, '<path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-2 4-2 6-1-1-2-2-2-4-3 3-6 5-6 8 0 4 3 7 7 7z"/>'],
-    [/sauce|oil|paste|shito|jar/, '<path d="M8 3h8v3H8z"/><path d="M7 6h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M5 12h14"/>'],
+    [/canned|\btin/, '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M5 8h14M5 16h14"/><path d="M9 4c0-1 6-1 6 0"/>'],
+    [/sauce|oil|paste|shito|jar|cook/, '<path d="M8 3h8v3H8z"/><path d="M7 6h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M5 12h14"/>'],
     [/veg|leaf|green|kontomire/, '<path d="M5 19C5 10 11 4 20 4c0 9-6 15-15 15z"/><path d="M5 19 14 10"/>'],
     [/fruit|plantain|banana|apple/, '<path d="M12 7c-4-2-8 1-8 6s3 8 5 8c1 0 2-.5 3-.5s2 .5 3 .5c2 0 5-3 5-8s-4-8-8-6z"/><path d="M12 7c0-2 1-4 3-4"/>'],
     [/drink|juice|beverage|tea|milo|water/, '<path d="M6 8h12l-1.5 12a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2L6 8z"/><path d="M5 8h14"/><path d="M13 8l2-6h3"/>'],
@@ -417,15 +456,15 @@
     // Drop deleted or sold-out items and cap quantities at current stock.
     for (const id of Object.keys(cart)) {
       const p = byId(id);
-      if (!p || !(p.stock > 0)) { delete cart[id]; sel.delete(id); }
-      else cart[id] = Math.min(cart[id], p.stock);
+      if (!p || isOut(p)) { delete cart[id]; sel.delete(id); }
+      else cart[id] = Math.min(cart[id], maxQ(p));
     }
     saveCart(); renderAll();
   }
   const catsOf = () => [...new Set(products.map(p => (p.category || "").trim()).filter(Boolean))].sort();
   const inCat = (p, c) => (p.category || "").trim() === c;
 
-  function renderAll() { renderCats(); renderTabs(); renderGrid(); renderCatPage(); renderCart(); renderCheckout(); }
+  function renderAll() { renderNew(); renderCats(); renderTabs(); renderGrid(); renderCatPage(); renderCart(); renderCheckout(); renderProduct(); }
 
   // ---------- home: category cards ----------
   let cat = "";
@@ -457,16 +496,8 @@
     reveal($("cats"), seenCats);
   }
 
-  // Jump to one product in the home grid and flash it.
-  function goToProduct(id) {
-    const p = byId(id); if (!p) return;
-    cat = (p.category || "").trim(); $("search").value = "";
-    go("home"); renderCats(); renderTabs(); renderGrid();
-    setTimeout(() => {
-      const el = $("grid").querySelector(`[data-pid="${CSS.escape(String(p.id))}"]`);
-      if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
-    }, 80);
-  }
+  // Open a product's own page.
+  function goToProduct(id) { location.hash = "p/" + encodeURIComponent(id); }
   function setCat(c, scroll) {
     cat = c; renderCats(); renderTabs(); renderGrid();
     if (scroll) $("showroom").scrollIntoView({ behavior: "smooth" });
@@ -492,6 +523,40 @@
     t.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
   });
 
+  const NEW_DAYS = 14;
+  const addedAt = (p) => p.createdAt || p.updatedAt || 0;
+  const isNew = (p) => p.createdAt && Date.now() - p.createdAt < NEW_DAYS * 864e5;
+  const productLink = (p) => "#p/" + encodeURIComponent(p.id);
+  function cardHTML(p, i) {
+    const id = esc(p.id), out = isOut(p), qty = cart[p.id] || 0, ask = !out && !canBuy(p);
+    const fresh = !seenProducts.has(String(p.id));
+    return `<article class="card${out ? " sold" : ""}${qty ? " picked" : ""}${fresh ? " reveal" : ""}" style="--i:${i % 5}" data-pid="${id}" data-seen="${id}">
+      <a class="ph" href="${productLink(p)}" aria-label="${esc(p.name)}">${photo(p, 56)}
+        <span class="badges">${badgesHTML(p)}</span>
+      </a>
+      <div class="b">
+        <h3 title="${esc(p.name)}"><a href="${productLink(p)}">${esc(p.name)}</a></h3>
+        <span class="note">${p.unit ? "Per " + esc(p.unit) : (p.category ? esc(p.category) : "&nbsp;")}</span>
+        <div class="pr-row">${priceHTML(p)}
+          ${out ? "" : ask ? `<a class="askc" target="_blank" rel="noopener" href="${esc(wa(waNumber(), "Hello, what is the price of " + p.name + "?"))}">Ask</a>` : qty ? `<div class="mini-step" aria-label="Quantity of ${esc(p.name)} in cart"><button type="button" data-dec="${id}" aria-label="One fewer">−</button><b>${esc(qty)}</b><button type="button" data-inc="${id}" aria-label="One more"${qty >= maxQ(p) ? " disabled" : ""}>+</button></div>`
+            : `<button type="button" class="addc" data-inc="${id}" aria-label="Add ${esc(p.name)} to cart">${CART_PLUS}</button>`}
+        </div>
+        <span class="stock ${out ? "out" : ""}">${esc(stockTxt(p))}</span>
+      </div></article>`;
+  }
+
+  // ---------- home: new arrivals ----------
+  function renderNew() {
+    const list = products.filter(p => addedAt(p)).sort((a, b) => addedAt(b) - addedAt(a)).slice(0, 10);
+    $("newArrivals").classList.toggle("hidden", !loaded || list.length < 2);
+    $("newRow").innerHTML = list.map(cardHTML).join("");
+    reveal($("newRow"), seenProducts);
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-row]"); if (!b) return;
+    const row = $(b.dataset.row); row.scrollBy({ left: Number(b.dataset.dir) * row.clientWidth * 0.8, behavior: "smooth" });
+  });
+
   function renderGrid() {
     if (!loaded) return;   // keep the loading placeholders until products arrive
     const q = $("search").value.trim().toLowerCase();
@@ -499,38 +564,23 @@
     if (!products.length) $("status").textContent = "No products yet. Please check back soon.";
     else if (!list.length) $("status").textContent = q ? `No products match "${$("search").value.trim()}".` : "No products in this category yet.";
     else $("status").textContent = q ? `${list.length} result${list.length === 1 ? "" : "s"} for "${$("search").value.trim()}"` : "";
-    $("grid").innerHTML = list.map((p, i) => {
-      const id = esc(p.id), out = p.stock <= 0, low = !out && p.stock <= 5, qty = cart[p.id] || 0;
-      const fresh = !seenProducts.has(String(p.id));
-      return `<article class="card${out ? " sold" : ""}${qty ? " picked" : ""}${fresh ? " reveal" : ""}" style="--i:${i % 5}" data-pid="${id}" data-seen="${id}">
-        <div class="ph">${photo(p, 56)}
-          ${out ? `<span class="badge dark">Sold out</span>` : low ? `<span class="badge">Only ${esc(p.stock)} left</span>` : ""}
-        </div>
-        <div class="b">
-          <h3 title="${esc(p.name)}">${esc(p.name)}</h3>
-          <span class="note">${p.unit ? "Per " + esc(p.unit) : (p.category ? esc(p.category) : "&nbsp;")}</span>
-          <div class="pr-row">${priceHTML(p)}
-            ${out ? "" : qty ? `<div class="mini-step" aria-label="Quantity of ${esc(p.name)} in cart"><button type="button" data-dec="${id}" aria-label="One fewer">−</button><b>${esc(qty)}</b><button type="button" data-inc="${id}" aria-label="One more"${qty >= p.stock ? " disabled" : ""}>+</button></div>`
-              : `<button type="button" class="addc" data-inc="${id}" aria-label="Add ${esc(p.name)} to cart">${CART_PLUS}</button>`}
-          </div>
-          <span class="stock ${out ? "out" : ""}">${out ? "Out of stock" : esc(p.stock) + " in stock"}</span>
-        </div></article>`;
-    }).join("");
+    $("grid").innerHTML = list.map(cardHTML).join("");
     reveal($("grid"), seenProducts);
   }
 
   function changeQty(id, d) {
     const p = byId(id); if (!p) return;
-    const n = Math.min(p.stock, (cart[id] || 0) + d);
+    if (d > 0 && !canBuy(p)) return toast(isOut(p) ? "Sorry, this is sold out" : "We haven't set a price for your country yet. Ask us on WhatsApp.");
+    const n = Math.min(maxQ(p), (cart[id] || 0) + d);
     if (n <= 0) { delete cart[id]; sel.delete(String(id)); }
     else { if (!cart[id]) sel.add(String(id)); cart[id] = n; }
-    saveCart(); renderGrid(); renderCart(); renderCheckout(); renderCatPage();
+    saveCart(); renderAll();
     if (d > 0) {
       document.querySelectorAll(".cart-count").forEach(b => { b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); });
-      toast(n >= p.stock && d > 0 && (cart[id] || 0) === p.stock ? `Added. That's all ${p.stock} we have.` : `Added ${p.name} to your cart`);
+      toast(!untracked(p) && n >= p.stock && (cart[id] || 0) === p.stock ? `Added. That's all ${p.stock} we have.` : `Added ${p.name} to your cart`);
     }
   }
-  $("grid").addEventListener("click", (e) => {
+  document.addEventListener("click", (e) => {
     const inc = e.target.closest("[data-inc]"), dec = e.target.closest("[data-dec]");
     if (inc) changeQty(inc.dataset.inc, 1);
     if (dec) changeQty(dec.dataset.dec, -1);
@@ -571,10 +621,10 @@
     const list = products.filter(p => !pageCat || inCat(p, pageCat));
     $("catTitle").textContent = pageCat || "All products";
     $("catGrid").innerHTML = !loaded ? `<p class="note">Loading…</p>` : !list.length ? `<p class="note">No products here yet.</p>` :
-      list.map(p => `<button type="button" class="circle${p.stock <= 0 ? " sold" : ""}" data-goto="${esc(p.id)}">
-        <span class="ring">${photo(p, 44)}${cart[p.id] ? `<b class="ring-badge">${esc(cart[p.id])}</b>` : ""}${p.stock > 0 && p.stock <= 5 ? `<i class="hot">Only ${esc(p.stock)}</i>` : ""}</span>
+      list.map(p => `<button type="button" class="circle${isOut(p) ? " sold" : ""}" data-goto="${esc(p.id)}">
+        <span class="ring">${photo(p, 44)}${cart[p.id] ? `<b class="ring-badge">${esc(cart[p.id])}</b>` : ""}${isLow(p) ? `<i class="hot">Only ${esc(p.stock)}</i>` : ""}</span>
         <span class="cname">${esc(p.name)}</span>
-        <span class="cprice">${p.stock <= 0 ? "Sold out" : esc(region() ? money(priceOf(p, region()), region()) : money(p.price_ghs, "GH") + " · " + money(p.price_gbp, "UK"))}</span>
+        <span class="cprice">${isOut(p) ? "Sold out" : esc(region() ? priceTxt(p, region()) : [hasPrice(p, "GH") && money(p.price_ghs, "GH"), hasPrice(p, "UK") && money(p.price_gbp, "UK")].filter(Boolean).join(" · ") || "Price on request")}</span>
       </button>`).join("");
   }
   $("catSide").addEventListener("click", (e) => {
@@ -585,9 +635,88 @@
     const b = e.target.closest("[data-goto]"); if (b) goToProduct(b.dataset.goto);
   });
 
+  // ---------- product page ----------
+  let pid = null, pqty = 1;
+  const shareUrl = (p) => location.origin + location.pathname + productLink(p);
+  function renderProduct() {
+    if (currentView !== "product") return;
+    if (!loaded) { $("pBody").innerHTML = `<p class="note">Loading…</p>`; return; }
+    const p = byId(pid);
+    if (!p) {
+      $("pCrumbs").innerHTML = `<a href="#">Home</a>`;
+      $("pBody").innerHTML = `<div class="empty"><span aria-hidden="true">🔍</span><b>We couldn't find this product</b><p class="note">It may have sold out or been removed.</p><a href="#" class="primary btnlink">Back to the shop</a></div>`;
+      return;
+    }
+    document.title = p.name + " · " + cfg.storeName;
+    const out = isOut(p), ask = !out && !canBuy(p), have = cart[p.id] || 0, room = Math.max(0, maxQ(p) - have);
+    pqty = Math.max(1, Math.min(pqty, room || 1));
+    const c = (p.category || "").trim();
+    $("pCrumbs").innerHTML = `<a href="#">Home</a><span aria-hidden="true">/</span>${c ? `<a href="#" data-crumb-cat="${esc(c)}">${esc(c)}</a><span aria-hidden="true">/</span>` : ""}<span>${esc(p.name)}</span>`;
+    const related = products.filter(x => x.id !== p.id && c && inCat(x, c));
+    const more = related.length >= 4 ? related : [...related, ...products.filter(x => x.id !== p.id && !related.includes(x)).sort((a, b) => addedAt(b) - addedAt(a))];
+    const url = shareUrl(p);
+    $("pBody").innerHTML = `<div class="pd">
+      <div class="pd-img">${photo(p, 110)}<span class="badges">${badgesHTML(p)}</span></div>
+      <div class="pd-info">
+        ${c ? `<a href="#" class="cat" data-crumb-cat="${esc(c)}">${esc(c)}</a>` : ""}
+        <h1>${esc(p.name)}</h1>
+        ${p.unit ? `<p class="note">Sold per ${esc(p.unit)}</p>` : ""}
+        <div class="pd-price">${priceHTML(p)}</div>
+        ${region() ? "" : whereHTML()}
+        <p class="stock ${out ? "out" : ""}">${esc(stockTxt(p))}</p>
+        ${p.description ? `<div class="pd-desc">${esc(p.description).replace(/\n/g, "<br>")}</div>` : ""}
+        ${out ? `<div class="msg">This product is sold out right now. Ask us on WhatsApp when it's back.</div>` : ask ? `<div class="msg">We haven't set a ${region() === "UK" ? "UK " : ""}price for this yet. Tap "Ask us" below and we'll tell you on WhatsApp.</div>` : `
+        <div class="pd-buy">
+          <div class="mini-step big" aria-label="Quantity"><button type="button" data-pq="-1" aria-label="One fewer"${pqty <= 1 ? " disabled" : ""}>−</button><b>${pqty}</b><button type="button" data-pq="1" aria-label="One more"${pqty >= room ? " disabled" : ""}>+</button></div>
+          <button type="button" class="primary" data-padd${room ? "" : " disabled"}>Add to cart</button>
+          <button type="button" class="orange" data-pbuy>Buy now</button>
+        </div>
+        ${have ? `<p class="note">✓ ${esc(have)} already in your cart${room ? "" : " (that's all we have)"} · <a href="#cart" class="link">View cart</a></p>` : ""}`}
+        <div class="pd-share">
+          <button type="button" class="ghost" data-pshare>🔗 Share</button>
+          <a class="ghost btnlink" target="_blank" rel="noopener" href="${esc("https://wa.me/?text=" + encodeURIComponent(p.name + " at " + cfg.storeName + ": " + url))}">Send to a friend</a>
+          <a class="ghost btnlink" target="_blank" rel="noopener" href="${esc(wa(waNumber(), "Hello, I have a question about " + p.name + ": " + url))}">💬 Ask us</a>
+        </div>
+        <ul class="assure"><li>✓ Prices in your currency</li><li>✓ Order on WhatsApp, pay after we confirm</li><li>✓ Delivery across Ghana and the UK</li></ul>
+      </div>
+    </div>
+    ${more.length ? `<section class="block"><div class="section-head"><h2>${related.length >= 4 ? "More in " + esc(c) : "You may also like"}</h2></div><div class="hrow">${more.slice(0, 10).map(cardHTML).join("")}</div></section>` : ""}
+    ${out || ask ? "" : `<div class="paybar"><div><small>${esc(p.name)}</small>${priceHTML(p)}</div><span class="row nowrap"><button type="button" class="primary" data-padd${room ? "" : " disabled"}>Add</button><button type="button" class="orange" data-pbuy>Buy now</button></span></div>`}`;
+    reveal($("pBody"), seenProducts);
+  }
+  $("pBody").addEventListener("click", async (e) => {
+    const p = byId(pid); if (!p) return;
+    const q = e.target.closest("[data-pq]");
+    if (q) { pqty += Number(q.dataset.pq); renderProduct(); return; }
+    if (e.target.closest("[data-padd]")) {
+      if (!canBuy(p)) return;
+      const before = cart[p.id] || 0, n = Math.min(maxQ(p), before + pqty);
+      if (n === before) return toast("That's all we have in stock");
+      cart[p.id] = n; sel.add(String(p.id)); saveCart(); pqty = 1; renderAll();
+      document.querySelectorAll(".cart-count").forEach(b => { b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); });
+      return toast(`Added ${n - before} × ${p.name} to your cart`);
+    }
+    if (e.target.closest("[data-pbuy]")) {
+      if (!canBuy(p)) return;
+      cart[p.id] = Math.min(maxQ(p), Math.max(cart[p.id] || 0, pqty));
+      sel = new Set([String(p.id)]); saveCart(); pqty = 1; go("checkout"); return;
+    }
+    if (e.target.closest("[data-pshare]")) {
+      const url = shareUrl(p);
+      if (navigator.share) { try { await navigator.share({ title: p.name, text: p.name + " at " + cfg.storeName, url }); } catch {} return; }
+      try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch { prompt("Copy this link:", url); }
+    }
+  });
+  // Breadcrumb / category label: open the home page filtered to that category.
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-crumb-cat]"); if (!b) return;
+    e.preventDefault(); go("home"); setCat(b.dataset.crumbCat, false);
+    setTimeout(() => $("showroom").scrollIntoView({ behavior: "smooth" }), 120);
+  });
+
   // ---------- cart page ----------
   const cartItems = () => Object.entries(cart).map(([id, qty]) => ({ p: byId(id), qty, id })).filter(i => i.p);
-  const chosen = () => cartItems().filter(i => sel.has(String(i.id)));
+  const chosen = () => cartItems().filter(i => sel.has(String(i.id)) && canBuy(i.p));
   const sumOf = (items, r) => items.reduce((s, i) => s + priceOf(i.p, r) * i.qty, 0);
 
   function renderCart() {
@@ -596,22 +725,23 @@
     document.querySelectorAll(".cart-count").forEach(b => { b.textContent = count; b.classList.toggle("zero", !count); });
     $("cartN").textContent = count;
     $("cartWhere").innerHTML = items.length ? whereHTML() : "";
-    $("selAll").checked = items.length > 0 && picked.length === items.length;
-    $("selAll").indeterminate = picked.length > 0 && picked.length < items.length;
+    const buyable = items.filter(i => canBuy(i.p));
+    $("selAll").checked = buyable.length > 0 && picked.length === buyable.length;
+    $("selAll").indeterminate = picked.length > 0 && picked.length < buyable.length;
     $("selAll").closest(".selall").classList.toggle("hidden", !items.length);
     $("cartList").innerHTML = !items.length ? `<div class="empty"><span aria-hidden="true">🛒</span><b>Your cart is empty</b><p class="note">Add products from the showroom.</p><a href="#" class="primary btnlink">Start shopping</a></div>` :
-      items.map(({ p, qty, id }) => `<div class="citem${sel.has(String(id)) ? "" : " off"}">
-        <label class="tick"><input type="checkbox" data-sel="${esc(id)}"${sel.has(String(id)) ? " checked" : ""}><span class="sr">Choose ${esc(p.name)}</span></label>
-        <button type="button" class="cthumb" data-goto="${esc(id)}" aria-label="View ${esc(p.name)}">${photo(p, 32)}${p.stock <= 5 ? `<i>Only ${esc(p.stock)} left</i>` : ""}</button>
+      items.map(({ p, qty, id }) => { const ok = canBuy(p); return `<div class="citem${sel.has(String(id)) && ok ? "" : " off"}">
+        <label class="tick"><input type="checkbox" data-sel="${esc(id)}"${sel.has(String(id)) && ok ? " checked" : ""}${ok ? "" : " disabled"}><span class="sr">Choose ${esc(p.name)}</span></label>
+        <button type="button" class="cthumb" data-goto="${esc(id)}" aria-label="View ${esc(p.name)}">${photo(p, 32)}${isLow(p) ? `<i>Only ${esc(p.stock)} left</i>` : ""}</button>
         <div class="cinfo">
           <div class="row between nowrap"><b class="cname">${esc(p.name)}</b><button type="button" class="iconbtn" data-rm="${esc(id)}" aria-label="Remove ${esc(p.name)}">${TRASH}</button></div>
-          <span class="note">${p.unit ? "Per " + esc(p.unit) : ""}</span>
+          <span class="note">${ok ? (p.unit ? "Per " + esc(p.unit) : "") : `<span class="out">No ${r === "UK" ? "UK " : ""}price yet. <a class="link" target="_blank" rel="noopener" href="${esc(wa(waNumber(), "Hello, what is the price of " + p.name + "?"))}">Ask us</a></span>`}</span>
           <div class="row between nowrap">
-            <span class="cprice">${r ? esc(money(priceOf(p, r) * qty, r)) : esc(money(p.price_ghs * qty, "GH")) + "<small>" + esc(money(p.price_gbp * qty, "UK")) + "</small>"}</span>
-            <div class="mini-step"><button type="button" data-cdec="${esc(id)}" aria-label="One fewer">−</button><b>${esc(qty)}</b><button type="button" data-cinc="${esc(id)}" aria-label="One more"${qty >= p.stock ? " disabled" : ""}>+</button></div>
+            <span class="cprice">${r ? esc(hasPrice(p, r) ? money(priceOf(p, r) * qty, r) : "On request") : esc(hasPrice(p, "GH") ? money(p.price_ghs * qty, "GH") : "On request") + "<small>" + esc(hasPrice(p, "UK") ? money(p.price_gbp * qty, "UK") : "£ on request") + "</small>"}</span>
+            <div class="mini-step"><button type="button" data-cdec="${esc(id)}" aria-label="One fewer">−</button><b>${esc(qty)}</b><button type="button" data-cinc="${esc(id)}" aria-label="One more"${qty >= maxQ(p) ? " disabled" : ""}>+</button></div>
           </div>
         </div>
-      </div>`).join("");
+      </div>`; }).join("");
     const total = r && picked.length ? money(sumOf(picked, r), r) : "–";
     $("sumCount").textContent = pickedN; $("sumTotal").textContent = total; $("barTotal").textContent = total;
     $("toCheckout").textContent = `Checkout (${pickedN})`; $("toCheckoutBar").textContent = `Checkout (${pickedN})`;
@@ -630,7 +760,7 @@
     saveCart(); renderCart(); renderCheckout();
   });
   $("selAll").addEventListener("change", () => {
-    sel = $("selAll").checked ? new Set(Object.keys(cart)) : new Set();
+    sel = $("selAll").checked ? new Set(Object.keys(cart).filter(id => byId(id) && canBuy(byId(id)))) : new Set();
     saveCart(); renderCart(); renderCheckout();
   });
   const toCheckout = () => {
@@ -657,6 +787,8 @@
     $("coWhere").innerHTML = whereHTML();
     $("coItems").innerHTML = items.length ? items.map(({ p, qty }) => `<div class="thumb-item"><span class="tph">${photo(p, 28)}<b>×${esc(qty)}</b></span><span class="tname">${esc(p.name)}</span><span class="tprice">${r ? esc(money(priceOf(p, r) * qty, r)) : ""}</span></div>`).join("")
       : `<p class="note">No items chosen. <a href="#cart" class="link">Go to your cart</a>.</p>`;
+    const left = cartItems().filter(i => sel.has(String(i.id)) && !canBuy(i.p));
+    if (left.length) $("coItems").innerHTML += `<p class="note out">Not included (no ${r === "UK" ? "UK " : ""}price yet): ${left.map(i => esc(i.p.name)).join(", ")}. Ask us on WhatsApp.</p>`;
     const total = r && items.length ? money(sumOf(items, r), r) : "–";
     $("coSub").textContent = total; $("coTotal").textContent = total; $("coBarTotal").textContent = total;
     // payment options for the customer's country
@@ -674,7 +806,8 @@
     $("orderLoc").textContent = !loc ? "" : loc.approx ? "Please type your full address above." : `Map pin: ${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)} (sent with your order)`;
     if (loc && !$("caddr").value && loc.address) $("caddr").value = loc.address;
     if (user) { if (!$("cname").value) $("cname").value = profile.name || user.name || ""; if (!$("cphone").value) $("cphone").value = profile.phone || ""; }
-    $("coSignNote").innerHTML = user ? `Signed in as ${esc(user.email)}. This order will be saved to your account.` : `<a href="#account" class="link">Sign in</a> to save this order to your account and track it.`;
+    $("coSignNote").innerHTML = user ? `Signed in as ${esc(user.email)}. This order will be saved to your account.` : `<a href="#account" class="link" data-after="checkout">Sign in</a> to save this order to your account and track it.`;
+    $("coLogin").classList.toggle("hidden", !!user);
   }
   $("payOpts").addEventListener("change", (e) => {
     if (e.target.name === "pay") { pay.method = e.target.value; save("te_pay", pay); renderCheckout(); }
@@ -735,12 +868,13 @@
     const link = wa(waNumber(), text);
 
     // Keep a copy on this device, take the ordered items out of the cart, then hand over to WhatsApp.
-    save("te_device_orders", [{ ref: code, total, region: r, createdAt: Date.now(), items: items.map(({ p, qty }) => ({ name: p.name, qty })), status: "sent" }, ...load("te_device_orders", [])].slice(0, 20));
+    save("te_device_orders", [{ ref: code, total, region: r, createdAt: Date.now(), items: items.map(({ p, qty }) => ({ id: String(p.id), name: p.name, qty })), status: "sent", payment }, ...load("te_device_orders", [])].slice(0, 20));
     for (const { id } of items) { delete cart[id]; sel.delete(String(id)); }
     saveCart(); $("cnote").value = "";
     $("doneRef").textContent = code; $("doneWa").href = link;
     $("doneNote").textContent = saved ? "This order is saved in your account. We'll update its status as we go." : user ? "We couldn't save this order to your account, but your WhatsApp message has everything we need." : "";
     $("doneAcct").textContent = user ? "View my orders" : "Create an account";
+    $("doneJoin").classList.toggle("hidden", !!user);
     modal(true, "Opening WhatsApp", "Press send in WhatsApp to place your order.");
     go("done"); renderAll();
     setTimeout(() => { modal(false); location.href = link; }, 900);
@@ -748,14 +882,16 @@
 
   // ---------- account ----------
   let authMode = "in";
-  $("authBox").querySelector(".auth-tabs").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-auth]"); if (!b) return;
-    authMode = b.dataset.auth;
-    $("authBox").querySelectorAll("[data-auth]").forEach(x => x.classList.toggle("on", x === b));
+  function setAuth(mode) {
+    authMode = mode;
+    $("authBox").querySelectorAll("[data-auth]").forEach(x => { x.classList.toggle("on", x.dataset.auth === mode); x.setAttribute("aria-selected", x.dataset.auth === mode); });
     $("nameRow").classList.toggle("hidden", authMode !== "up");
     $("authBtn").textContent = authMode === "up" ? "Create account" : "Sign in";
     $("apw").autocomplete = authMode === "up" ? "new-password" : "current-password";
     $("authErr").textContent = "";
+  }
+  $("authBox").querySelector(".auth-tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-auth]"); if (b) setAuth(b.dataset.auth);
   });
   const authMsg = (ex) => {
     const c = ex && ex.code || "";
@@ -794,15 +930,37 @@
 
   const STATUS = { sent: "Sent", confirmed: "Confirmed", "on the way": "On the way", delivered: "Delivered", cancelled: "Cancelled" };
   const fmtDate = (ms) => new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  // "Order again": puts the items of a past order back in the cart, at today's prices and stock.
+  const againLists = [];
   const orderCard = (o) => `<div class="ocard">
     <div class="row between nowrap"><b>Order ${esc(o.ref || "")}</b><span class="status s-${esc((o.status || "sent").replace(/\s/g, "-"))}">${esc(STATUS[o.status] || o.status || "Sent")}</span></div>
     <span class="note">${esc(fmtDate(o.createdAt))} · ${(n => esc(n) + (n === 1 ? " item" : " items"))((o.items || []).reduce((s, i) => s + (i.qty || 0), 0))}${o.payment ? " · " + esc(o.payment) : ""}</span>
     <p class="oitems">${(o.items || []).map(i => esc(i.name) + " ×" + esc(i.qty)).join(", ")}</p>
     <div class="row between nowrap"><b class="ototal">${esc(money(o.total || 0, o.region))}</b>
       <a class="link" target="_blank" rel="noopener" href="${esc(wa(o.region === "GH" ? cfg.whatsapp.GH : cfg.whatsapp.UK, "Hello, I have a question about my order " + (o.ref || "") + "."))}">Ask about this order</a></div>
+    ${(o.items || []).length ? `<button type="button" class="primary again" data-again="${againLists.push(o.items) - 1}">↻ Order again</button>` : ""}
   </div>`;
+  function orderAgain(items) {
+    let added = 0; const missing = [], ids = [];
+    for (const it of items) {
+      const p = byId(it.id) || products.find(x => x.name === it.name);
+      if (!p || !canBuy(p)) { missing.push(it.name); continue; }
+      const id = String(p.id);
+      cart[id] = Math.min(maxQ(p), Math.max(cart[id] || 0, Number(it.qty) || 1));
+      ids.push(id); added++;
+    }
+    if (!added) return toast(missing.length ? "These items aren't available right now. Ask us on WhatsApp." : "Nothing to add");
+    sel = new Set(ids); saveCart(); renderAll(); go("cart");
+    toast(`Added ${added} item${added === 1 ? "" : "s"} to your cart` + (missing.length ? `. Not available now: ${missing.join(", ")}` : ""));
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-again]"); if (!b) return;
+    if (!loaded) return toast("Still loading products. Try again in a moment.");
+    orderAgain(againLists[Number(b.dataset.again)] || []);
+  });
 
   async function renderAccount() {
+    againLists.length = 0;
     $("authBox").classList.toggle("hidden", !!user);
     $("acct").classList.toggle("hidden", !user);
     $("acctLabel").textContent = user ? (profile.name || user.name || "Account").split(" ")[0] : "Sign in";
@@ -850,6 +1008,14 @@
     user = u; profile = {};
     if (u) { try { profile = await Store.getProfile(u.uid) || {}; } catch {} }
     renderAccount(); renderCheckout();
+    const back = sessionStorage.getItem("te_after");
+    if (u && back && currentView === "account") { sessionStorage.removeItem("te_after"); go(back); }
+  });
+  // Links that open the sign-in page remember where to come back to, and which tab to show.
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-after],[data-authgo]"); if (!a) return;
+    if (a.dataset.after) sessionStorage.setItem("te_after", a.dataset.after); else sessionStorage.removeItem("te_after");
+    if (a.dataset.authgo) setAuth(a.dataset.authgo);
   });
 
   // ---------- views ----------
@@ -857,14 +1023,21 @@
   let currentView = "home";
   const go = (v) => { location.hash = v === "home" ? "" : v; };
   function route() {
-    const v = VIEWS[location.hash.slice(1)] || "home";
+    const h = location.hash.slice(1);
+    let v;
+    if (h.startsWith("p/")) {
+      v = "product";
+      const id = decodeURIComponent(h.slice(2));
+      if (id !== pid) { pid = id; pqty = 1; }
+    } else v = VIEWS[h] || "home";
     if (v === "checkout" && !chosen().length && loaded) { go("cart"); return; }
     currentView = v;
     document.querySelectorAll(".view").forEach(el => el.classList.toggle("hidden", el.id !== "v-" + v));
     document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === v));
     document.body.dataset.view = v;
-    if (v === "account") renderAccount();
+    if (v === "account") renderAccount(); else sessionStorage.removeItem("te_after");
     if (v === "checkout") renderCheckout();
+    if (v === "product") renderProduct(); else document.title = cfg.storeName;
     scrollTo({ top: 0 });
     if (v === "home") setTimeout(() => map.invalidateSize(), 50);
   }

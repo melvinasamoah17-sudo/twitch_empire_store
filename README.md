@@ -27,7 +27,10 @@ After it deploys, copy your site's domain (for example `twitchempire-store.verce
 
 ## 3. Start selling
 
-1. Open `https://<your-site>/admin.html`, sign in with the email and password from step 1.3, and add your products with both prices, stock and a photo.
+1. Open `https://<your-site>/admin.html`, sign in with the email and password from step 1.3, and add your products. Only the name and the GH₵ price are required:
+   - **£ price** blank: UK customers see "UK price on request" and an **Ask** button that opens WhatsApp, and can't add it to their cart.
+   - **Stock** blank: shown as "In stock" with no limit. Type `0` to show it as sold out.
+   - **Add many products at once** (under the form) takes one product per line: `Category | Name | GH₵ price | £ price | Sold per`. Names already in the shop are skipped. Add photos afterwards with **Edit**.
 2. Share `https://<your-site>/` with customers.
 3. Orders arrive on WhatsApp: Ghana customers go to +233 50 510 8071, everyone else to +44 7448 468070 (change these in `config.js`).
 
@@ -41,7 +44,7 @@ Stock does not go down by itself, because sales are confirmed on WhatsApp. Updat
 
 ## Customer accounts and orders
 
-- Customers can create an account on the **You** page (email and password, or Google). Signed-in customers see their orders and saved addresses there.
+- Customers can create a profile on the **You** page (email and password, or Google). Signed-in customers see their orders and saved addresses there, and **Order again** puts a past order back in the cart at today's prices. Checkout and the order-sent page invite guests to sign in or create a profile.
 - Orders always go to you on WhatsApp. Orders from signed-in customers are also saved, and appear on the owner page under **Orders**, where you set their status (New, Confirmed, On the way, Delivered, Cancelled). Customers see the status on their account page.
 - Orders from customers who are not signed in are not saved; they arrive on WhatsApp only.
 - Prices in a saved order come from the customer's browser, so always confirm the total on WhatsApp before taking payment.

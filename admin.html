@@ -56,18 +56,21 @@
     </div>
 
     <div class="two" id="productsTab">
+      <div class="stack">
       <form id="form" class="panel">
         <h2 id="formTitle">Add a product</h2>
         <input type="hidden" id="pid">
         <label for="name">Product name</label><input id="name" required placeholder="e.g. Gari (white)">
-        <label for="category">Category (optional)</label><input id="category" list="catList" placeholder="e.g. Grains, Spices, Drinks">
+        <label for="category">Category (optional)</label><input id="category" list="catList" placeholder="e.g. Cereals & oats, Canned foods">
         <datalist id="catList"></datalist>
         <label for="unit">Sold per</label><input id="unit" placeholder="e.g. 1 kg bag, tin, tuber">
         <div class="two">
           <div><label for="ghs">Price in Ghana cedis (GH₵)</label><input id="ghs" type="number" min="0" step="0.01" required></div>
-          <div><label for="gbp">Price in pounds (£)</label><input id="gbp" type="number" min="0" step="0.01" required></div>
+          <div><label for="gbp">Price in pounds (£, optional)</label><input id="gbp" type="number" min="0" step="0.01" placeholder="Blank: UK customers ask"></div>
         </div>
-        <label for="stock">Quantity in stock</label><input id="stock" type="number" min="0" step="1" required>
+        <label for="desc">Description (optional)</label><textarea id="desc" rows="3" maxlength="2000" placeholder="What it is, where it's from, how to use it, size or weight"></textarea>
+        <label for="stock">Quantity in stock (optional)</label><input id="stock" type="number" min="0" step="1" placeholder="Blank: don't count, always in stock">
+        <p class="note">Leave blank if you don't count stock. Type 0 to show it as sold out.</p>
         <label for="photo">Photo</label><input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
         <img id="preview" class="thumb hidden" alt="" style="width:120px;height:120px;margin-top:8px">
         <p id="formErr" class="out"></p>
@@ -76,6 +79,15 @@
           <button class="ghost" type="button" id="cancel">Clear</button>
         </div>
       </form>
+
+      <details class="panel bulk" id="bulk">
+        <summary><h2>Add many products at once</h2></summary>
+        <p class="note">One product per line: <b>Category | Name | GH₵ price | £ price | Sold per</b>. The £ price and "Sold per" are optional. Products already in the shop (same name) are skipped. Add photos afterwards with Edit.</p>
+        <textarea id="bulkText" rows="14" spellcheck="false" placeholder="Rice | Brown rice | 400"></textarea>
+        <p class="note" id="bulkMsg" role="status"></p>
+        <div class="row"><button class="primary" type="button" id="bulkBtn">Check list</button><button class="ghost" type="button" id="bulkClear">Clear</button></div>
+      </details>
+      </div>
 
       <div class="panel">
         <h2>Your products</h2>
@@ -158,15 +170,107 @@
     catch (e) { $("count").textContent = "Could not load products: " + e.message; return; }
     $("catList").innerHTML = [...new Set(products.map(p => (p.category || "").trim()).filter(Boolean))].sort()
       .map(c => `<option value="${esc(c)}">`).join("");
-    $("count").textContent = products.length ? products.length + " products" : "No products yet. Add your first one on the left.";
+    $("count").textContent = products.length ? products.length + (products.length === 1 ? " product" : " products") : "No products yet. Add your first one on the left.";
+    if (!$("bulkText").value) {
+      const have = new Set(products.map(p => norm(p.name || "")));
+      const missing = STARTER.split("\n").filter(l => !have.has(norm(l.split("|")[1] || "")));
+      if (missing.length) { $("bulkText").value = missing.join("\n"); $("bulk").open = true; }
+    }
     $("list").innerHTML = products.map(p => `<tr>
       <td>${safeUrl(p.image_url) ? `<img class="thumb" src="${esc(p.image_url)}" alt="">` : `<span class="thumb" style="display:inline-block"></span>`}</td>
       <td><strong>${esc(p.name)}</strong><br><span class="note">${esc([p.category, p.unit].filter(Boolean).join(" · "))}</span></td>
-      <td>${Number(p.price_ghs).toFixed(2)}</td><td>${Number(p.price_gbp).toFixed(2)}</td>
-      <td class="${p.stock > 0 ? "" : "out"}">${p.stock > 0 ? p.stock : "Out"}</td>
+      <td>${price(p.price_ghs)}</td><td>${price(p.price_gbp)}</td>
+      <td class="${p.stock == null || p.stock > 0 ? "" : "out"}">${p.stock == null ? "–" : p.stock > 0 ? p.stock : "Out"}</td>
       <td><div class="row"><button class="ghost" data-edit="${esc(p.id)}">Edit</button><button class="ghost" data-del="${esc(p.id)}">Delete</button></div></td>
     </tr>`).join("");
   }
+
+  const price = (v) => v == null || v === "" ? `<span class="note">–</span>` : Number(v).toFixed(2);
+
+  // ---------- add many products at once ----------
+  // Starter list from the shop's "Foodstuffs and prices" sheet (GH₵). UK prices and photos are added later.
+  const STARTER = `Rice | Perfumed rice | 390
+Rice | Brown rice | 400
+Rice | AAA rice | 160
+Cereals & oats | Quaker Oats (big) | 100
+Cereals & oats | Quaker Oats (small) | 50
+Cereals & oats | Cornflakes | 65
+Cereals & oats | Coco Pops | 80
+Cereals & oats | Weetabix Protein | 70
+Cereals & oats | Weetabix (family size) | 150
+Cereals & oats | Frosties | 80
+Cereals & oats | Rice Krispies | 120
+Cereals & oats | Crispy Chocolate cereal | 70
+Cereals & oats | Mighty Oats (big) | 100
+Cereals & oats | Mighty Oats (small) | 35
+Cereals & oats | Organic oats | 40
+Cereals & oats | Scottish oats | 35
+Cereals & oats | Almond oats | 35
+Canned foods | Sardines | 18
+Canned foods | Sardines in pepper | 25
+Canned foods | Corned beef | 60
+Canned foods | Tuna chunks | 20
+Canned foods | Beans (big) | 20
+Canned foods | Rice pudding | 25
+Cooking essentials | Cooking oil | 200
+Cooking essentials | Tomato juice passata | 25
+Cooking essentials | Tomato paste | 10
+Cooking essentials | Chopped tomatoes | 18
+Cooking essentials | Vegeta (spices) | 120
+Cooking essentials | Brown sugar | 150
+Drinks & milk | Milk | 25
+Drinks & milk | Nescafé Cappuccino | 60
+Drinks & milk | Nestlé Nesquik | 130
+Drinks & milk | Oat milk | 45
+Drinks & milk | Protein soya milk | 45
+Drinks & milk | Just Milk | 40
+Drinks & milk | Condensed milk | 30
+Drinks & milk | Starbucks coffee (single) | 25
+Drinks & milk | Starbucks coffee (full pack) | 200
+Drinks & milk | Tetley "It Burns Fat" tea | 60
+Snacks & spreads | Digestive biscuits | 30
+Snacks & spreads | Shortbread | 30
+Snacks & spreads | Nutella | 25
+Snacks & spreads | Hazelnut spread | 85
+Snacks & spreads | Celebrations | 120
+Household | Soap | 30`;
+  const norm = (t) => t.trim().toLowerCase().replace(/\s+/g, " ");
+  function parseBulk() {
+    const have = new Set(products.map(p => norm(p.name || "")));
+    const rows = [], bad = [], skip = [];
+    $("bulkText").value.split("\n").forEach((line, i) => {
+      if (!line.trim() || line.trim().startsWith("#")) return;
+      const [category = "", name = "", ghs = "", gbp = "", unit = ""] = line.split("|").map(x => x.trim());
+      const g = Number(ghs.replace(/[^\d.]/g, "")), b = gbp === "" ? null : Number(gbp.replace(/[^\d.]/g, ""));
+      if (!name || !(g > 0) || (b !== null && !(b >= 0))) return bad.push(i + 1);
+      if (have.has(norm(name))) return skip.push(name);
+      have.add(norm(name));
+      rows.push({ name, category, unit, description: "", price_ghs: g, price_gbp: b, stock: null, image_url: null });
+    });
+    return { rows, bad, skip };
+  }
+  let bulkReady = null;
+  $("bulkText").addEventListener("input", () => { bulkReady = null; $("bulkBtn").textContent = "Check list"; $("bulkMsg").textContent = ""; });
+  $("bulkClear").addEventListener("click", () => { $("bulkText").value = ""; $("bulkText").dispatchEvent(new Event("input")); });
+  $("bulkBtn").addEventListener("click", async () => {
+    if (!bulkReady) {
+      const { rows, bad, skip } = parseBulk();
+      $("bulkMsg").innerHTML = (bad.length ? `<span class="out">Check line${bad.length === 1 ? "" : "s"} ${bad.join(", ")}: each needs a name and a GH₵ price.</span><br>` : "")
+        + `${rows.length} new product${rows.length === 1 ? "" : "s"} ready to add` + (skip.length ? `, ${skip.length} already in the shop will be skipped` : "") + ".";
+      if (rows.length && !bad.length) { bulkReady = rows; $("bulkBtn").textContent = `Add ${rows.length} product${rows.length === 1 ? "" : "s"}`; }
+      return;
+    }
+    const rows = bulkReady; bulkReady = null; $("bulkBtn").disabled = true;
+    let done = 0;
+    try {
+      for (const r of rows) { await Store.saveProduct(r); done++; $("bulkMsg").textContent = `Adding… ${done} of ${rows.length}`; }
+      $("bulkMsg").textContent = `Added ${done} product${done === 1 ? "" : "s"}. Use Edit to add a photo, UK price or stock to each.`;
+      $("bulkText").value = "";
+    } catch (err) {
+      $("bulkMsg").innerHTML = `<span class="out">Stopped after ${done} of ${rows.length}: ${esc(err.message)}. Press Check list to add the rest.</span>`;
+    }
+    $("bulkBtn").disabled = false; $("bulkBtn").textContent = "Check list"; load();
+  });
 
   function clearForm() {
     $("form").reset(); $("pid").value = ""; photoUrl = "";
@@ -196,9 +300,9 @@
       if (f) newUrl = await Store.uploadPhoto(f);
       await Store.saveProduct({
         ...($("pid").value ? { id: $("pid").value } : {}),
-        name: $("name").value.trim(), unit: $("unit").value.trim(), category: $("category").value.trim(),
-        price_ghs: Number($("ghs").value), price_gbp: Number($("gbp").value),
-        stock: Math.max(0, parseInt($("stock").value, 10) || 0),
+        name: $("name").value.trim(), unit: $("unit").value.trim(), category: $("category").value.trim(), description: $("desc").value.trim(),
+        price_ghs: Number($("ghs").value), price_gbp: $("gbp").value === "" ? null : Number($("gbp").value),
+        stock: $("stock").value === "" ? null : Math.max(0, parseInt($("stock").value, 10) || 0),
         image_url: newUrl || oldUrl || null
       });
       if (newUrl && oldUrl) Store.deletePhoto(oldUrl);   // photo replaced: remove the old one
@@ -217,8 +321,8 @@
     if (ed) {
       const p = products.find(x => String(x.id) === ed.dataset.edit); if (!p) return;
       clearForm();
-      $("pid").value = p.id; $("name").value = p.name; $("unit").value = p.unit || ""; $("category").value = p.category || "";
-      $("ghs").value = p.price_ghs; $("gbp").value = p.price_gbp; $("stock").value = p.stock;
+      $("pid").value = p.id; $("name").value = p.name; $("unit").value = p.unit || ""; $("category").value = p.category || ""; $("desc").value = p.description || "";
+      $("ghs").value = p.price_ghs ?? ""; $("gbp").value = p.price_gbp ?? ""; $("stock").value = p.stock ?? "";
       photoUrl = p.image_url || "";
       if (safeUrl(photoUrl)) { $("preview").src = photoUrl; $("preview").classList.remove("hidden"); }
       $("formTitle").textContent = "Edit " + p.name;

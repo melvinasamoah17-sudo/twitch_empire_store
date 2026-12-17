@@ -24,20 +24,21 @@
     async listProducts() {
       if (!live) return demoRead().sort((a, b) => a.name.localeCompare(b.name));
       const snap = await db.collection("products").orderBy("name").get();
-      return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const ms = (t) => t && t.toMillis ? t.toMillis() : (typeof t === "number" ? t : 0);
+      return snap.docs.map(d => { const x = d.data(); return { id: d.id, ...x, createdAt: ms(x.createdAt), updatedAt: ms(x.updatedAt) }; });
     },
 
     async saveProduct(p) {
       if (!live) {
         const rows = demoRead();
-        if (p.id) { const i = rows.findIndex(r => r.id === p.id); rows[i] = { ...rows[i], ...p }; }
-        else rows.push({ ...p, id: crypto.randomUUID() });
+        if (p.id) { const i = rows.findIndex(r => r.id === p.id); rows[i] = { ...rows[i], ...p, updatedAt: Date.now() }; }
+        else rows.push({ ...p, id: crypto.randomUUID(), createdAt: Date.now(), updatedAt: Date.now() });
         demoWrite(rows); return;
       }
       const { id, ...fields } = p;
       fields.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
       if (id) await db.collection("products").doc(id).set(fields, { merge: true });
-      else await db.collection("products").add(fields);
+      else await db.collection("products").add({ ...fields, createdAt: fields.updatedAt });   // "New arrivals" sorts by this
     },
 
     async deleteProduct(id) {
