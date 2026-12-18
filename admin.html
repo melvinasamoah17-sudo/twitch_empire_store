@@ -68,6 +68,13 @@
           <div><label for="ghs">Price in Ghana cedis (GH₵)</label><input id="ghs" type="number" min="0" step="0.01" required></div>
           <div><label for="gbp">Price in pounds (£, optional)</label><input id="gbp" type="number" min="0" step="0.01" placeholder="Blank: UK customers ask"></div>
         </div>
+        <details class="deal-box"><summary>On offer? Add the old price</summary>
+          <p class="note">Shown crossed out with a "−%" badge, and the product appears under <b>Deals</b> on the home page. Leave blank when it's not on offer.</p>
+          <div class="two">
+            <div><label for="wasGhs">Old price (GH₵)</label><input id="wasGhs" type="number" min="0" step="0.01"></div>
+            <div><label for="wasGbp">Old price (£)</label><input id="wasGbp" type="number" min="0" step="0.01"></div>
+          </div>
+        </details>
         <label for="desc">Description (optional)</label><textarea id="desc" rows="3" maxlength="2000" placeholder="What it is, where it's from, how to use it, size or weight"></textarea>
         <label for="stock">Quantity in stock (optional)</label><input id="stock" type="number" min="0" step="1" placeholder="Blank: don't count, always in stock">
         <p class="note">Leave blank if you don't count stock. Type 0 to show it as sold out.</p>
@@ -179,7 +186,7 @@
     $("list").innerHTML = products.map(p => `<tr>
       <td>${safeUrl(p.image_url) ? `<img class="thumb" src="${esc(p.image_url)}" alt="">` : `<span class="thumb" style="display:inline-block"></span>`}</td>
       <td><strong>${esc(p.name)}</strong><br><span class="note">${esc([p.category, p.unit].filter(Boolean).join(" · "))}</span></td>
-      <td>${price(p.price_ghs)}</td><td>${price(p.price_gbp)}</td>
+      <td>${price(p.price_ghs)}${Number(p.was_ghs) > Number(p.price_ghs) ? `<br><span class="note">was ${Number(p.was_ghs).toFixed(2)}</span>` : ""}</td><td>${price(p.price_gbp)}</td>
       <td class="${p.stock == null || p.stock > 0 ? "" : "out"}">${p.stock == null ? "–" : p.stock > 0 ? p.stock : "Out"}</td>
       <td><div class="row"><button class="ghost" data-edit="${esc(p.id)}">Edit</button><button class="ghost" data-del="${esc(p.id)}">Delete</button></div></td>
     </tr>`).join("");
@@ -275,6 +282,7 @@ Household | Soap | 30`;
   function clearForm() {
     $("form").reset(); $("pid").value = ""; photoUrl = "";
     $("preview").classList.add("hidden"); $("formTitle").textContent = "Add a product"; $("formErr").textContent = "";
+    document.querySelector(".deal-box").open = false;
   }
 
   $("loginForm").addEventListener("submit", async (e) => {
@@ -302,6 +310,7 @@ Household | Soap | 30`;
         ...($("pid").value ? { id: $("pid").value } : {}),
         name: $("name").value.trim(), unit: $("unit").value.trim(), category: $("category").value.trim(), description: $("desc").value.trim(),
         price_ghs: Number($("ghs").value), price_gbp: $("gbp").value === "" ? null : Number($("gbp").value),
+        was_ghs: $("wasGhs").value === "" ? null : Number($("wasGhs").value), was_gbp: $("wasGbp").value === "" ? null : Number($("wasGbp").value),
         stock: $("stock").value === "" ? null : Math.max(0, parseInt($("stock").value, 10) || 0),
         image_url: newUrl || oldUrl || null
       });
@@ -323,6 +332,7 @@ Household | Soap | 30`;
       clearForm();
       $("pid").value = p.id; $("name").value = p.name; $("unit").value = p.unit || ""; $("category").value = p.category || ""; $("desc").value = p.description || "";
       $("ghs").value = p.price_ghs ?? ""; $("gbp").value = p.price_gbp ?? ""; $("stock").value = p.stock ?? "";
+      $("wasGhs").value = p.was_ghs ?? ""; $("wasGbp").value = p.was_gbp ?? ""; document.querySelector(".deal-box").open = !!(p.was_ghs || p.was_gbp);
       photoUrl = p.image_url || "";
       if (safeUrl(photoUrl)) { $("preview").src = photoUrl; $("preview").classList.remove("hidden"); }
       $("formTitle").textContent = "Edit " + p.name;

@@ -30,11 +30,14 @@ After it deploys, copy your site's domain (for example `twitchempire-store.verce
 1. Open `https://<your-site>/admin.html`, sign in with the email and password from step 1.3, and add your products. Only the name and the GH₵ price are required:
    - **£ price** blank: UK customers see "UK price on request" and an **Ask** button that opens WhatsApp, and can't add it to their cart.
    - **Stock** blank: shown as "In stock" with no limit. Type `0` to show it as sold out.
+   - **On offer?** Open "Add the old price" on a product and enter its old price. It shows crossed out with a "−%" badge, and the product appears under **Deals** on the home page. Clear it when the offer ends.
    - **Add many products at once** (under the form) takes one product per line: `Category | Name | GH₵ price | £ price | Sold per`. Names already in the shop are skipped. Add photos afterwards with **Edit**.
 2. Share `https://<your-site>/` with customers.
 3. Orders arrive on WhatsApp: Ghana customers go to +233 50 510 8071, everyone else to +44 7448 468070 (change these in `config.js`).
 
 Stock does not go down by itself, because sales are confirmed on WhatsApp. Update quantities on the owner page after each sale.
+
+Customer reviews on the home page come from `reviews` in `config.js`. Add real reviews only, with the customer's permission; the section stays hidden while the list is empty.
 
 ## Adding another admin
 

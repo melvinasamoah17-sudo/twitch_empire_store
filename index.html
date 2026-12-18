@@ -39,18 +39,33 @@
     <div class="hero-main">
       <span class="tag">🇬🇭 Ghana · 🇬🇧 United Kingdom</span>
       <h1>Quality foodstuffs, <span>delivered with care</span></h1>
-      <p>Choose where you are and we'll show prices in your currency. Add what you need, check out, and your order comes to us on WhatsApp.</p>
-      <div class="row">
-        <button class="primary" id="gps" type="button">📍 Use my location</button>
-        <button class="soft" id="pickGH" type="button">🇬🇭 I'm in Ghana</button>
-        <button class="soft" id="pickUK" type="button">🇬🇧 I'm in the UK</button>
+      <p>Cereals, rice, canned foods, drinks and kitchen essentials from brands you trust. See the price in your currency, then send your order to us on WhatsApp.</p>
+      <div class="row hero-cta">
+        <button class="orange big" type="button" data-jump="showroom">Shop now <span aria-hidden="true">→</span></button>
+        <button class="ghost big" type="button" data-jump="how">How it works</button>
       </div>
-      <p class="loc" id="locText">No location chosen yet. Prices are shown in both currencies.</p>
+      <p class="hero-facts hidden" id="heroFacts"></p>
+      <div class="hero-where">
+        <b>Where are you?</b>
+        <div class="row">
+          <button class="primary" id="gps" type="button">📍 Use my location</button>
+          <button class="soft" id="pickGH" type="button">🇬🇭 Ghana</button>
+          <button class="soft" id="pickUK" type="button">🇬🇧 UK</button>
+        </div>
+        <p class="loc" id="locText">No location chosen yet. Prices are shown in both currencies.</p>
+      </div>
     </div>
     <div class="hero-map">
       <div class="hero-map-head"><b>Where should we deliver?</b><span>Tap the map to set the spot</span></div>
       <div id="map" role="application" aria-label="Map: tap your delivery location"></div>
     </div>
+  </section>
+
+  <section class="wrap feats" aria-label="Why order with us">
+    <div class="feat"><span class="fi"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.3-1.3 2.2-3 2.2-1.4 0-2.6-.6-3.1-1.6M12 6v2M12 16v2"/></svg></span><div><b>Prices in your currency</b><small>GH₵ in Ghana, £ in the UK</small></div></div>
+    <div class="feat"><span class="fi"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg></span><div><b>Pay after we confirm</b><small>MoMo, bank transfer or cash</small></div></div>
+    <div class="feat"><span class="fi"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.7"/><circle cx="17" cy="17.5" r="1.7"/></svg></span><div><b>Delivery in Ghana &amp; the UK</b><small>Cost agreed before you pay</small></div></div>
+    <div class="feat"><span class="fi"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19l1.3-3.9A8 8 0 1 1 8 18.7z"/><path d="M9 10h6M9 13h4"/></svg></span><div><b>Real help on WhatsApp</b><small>Talk to our team in your country</small></div></div>
   </section>
 
   <section class="wrap block hidden" id="newArrivals">
@@ -59,6 +74,14 @@
       <div class="row nowrap"><button type="button" class="arrow" data-row="newRow" data-dir="-1" aria-label="Scroll new arrivals back">←</button><button type="button" class="arrow" data-row="newRow" data-dir="1" aria-label="Scroll new arrivals forward">→</button></div>
     </div>
     <div id="newRow" class="hrow"></div>
+  </section>
+
+  <section class="wrap block hidden" id="deals">
+    <div class="section-head">
+      <div><span class="kicker">Save on these</span><h2>Deals</h2></div>
+      <div class="row nowrap"><button type="button" class="arrow" data-row="dealRow" data-dir="-1" aria-label="Scroll deals back">←</button><button type="button" class="arrow" data-row="dealRow" data-dir="1" aria-label="Scroll deals forward">→</button></div>
+    </div>
+    <div id="dealRow" class="hrow"></div>
   </section>
 
   <section class="wrap block hidden" id="categories">
@@ -76,27 +99,67 @@
     </div>
   </main>
 
+  <section class="wrap block" id="why">
+    <div class="why">
+      <div class="why-intro">
+        <span class="kicker">Why Twitchempire</span>
+        <h2>The groceries you want, without the running around</h2>
+        <p>Going from shop to shop for the brands you trust takes time, and prices change from place to place. We bring them together in one store, show the price up front, and confirm every order with you on WhatsApp.</p>
+        <button class="primary" type="button" data-jump="showroom">Browse products <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="why-grid">
+      <div class="why-card"><span class="fi"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg></span><b>Brands you know</b><p>Quaker, Weetabix, Nestlé, Nutella and more, all in one place.</p></div>
+      <div class="why-card"><span class="fi"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span><b>Clear prices</b><p>Every price is shown before you order, in GH₵ or £.</p></div>
+      <div class="why-card"><span class="fi"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span><b>No app to install</b><p>Order from your phone's browser in a few taps.</p></div>
+      <div class="why-card"><span class="fi"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.6c2.6.2 4.4 2 5 5.4"/></svg></span><b>A team in Ghana and the UK</b><p>A real person answers your order on WhatsApp.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap block hidden" id="reviews">
+    <div class="section-head"><div><span class="kicker">Customers</span><h2>What our customers say</h2></div></div>
+    <div id="reviewList" class="reviews"></div>
+  </section>
+
+  <section class="wrap block" id="how">
+    <div class="section-head"><div><span class="kicker">Simple steps</span><h2>How it works</h2></div></div>
+    <ol class="steps four">
+      <li><i>1</i><span aria-hidden="true">🛒</span><b>Pick your products</b>Add what you need to your cart. Prices show in your currency.</li>
+      <li><i>2</i><span aria-hidden="true">📋</span><b>Check out</b>Add your delivery details and choose how you'd like to pay.</li>
+      <li><i>3</i><span aria-hidden="true">💬</span><b>Send on WhatsApp</b>Your order opens in WhatsApp, written out. Press send.</li>
+      <li><i>4</i><span aria-hidden="true">🚚</span><b>We confirm and deliver</b>We confirm the total and delivery with you, then bring it to you.</li>
+    </ol>
+  </section>
+
+  <section class="wrap block" id="faq">
+    <div class="faq-wrap">
+      <div><span class="kicker">FAQs</span><h2>Questions people ask</h2><p class="note">Can't find your answer? Message the team in your country on WhatsApp.</p></div>
+      <div class="faqs">
+      <details class="faq"><summary>How do I place an order?</summary><p>Add items to your cart, press <b>Checkout</b>, fill in your delivery details and press <b>Send order on WhatsApp</b>. WhatsApp opens with your order written out. Press send and we'll reply to confirm.</p></details>
+      <details class="faq"><summary>When do I pay?</summary><p>Only after we confirm your order on WhatsApp. Nothing is charged on this website.</p></details>
+      <details class="faq"><summary>How can I pay?</summary><p>In Ghana: Mobile Money (MTN MoMo, Telecel Cash or AirtelTigo Money), bank transfer, or cash on delivery. In the UK: bank transfer, card payment arranged on WhatsApp, or cash on delivery where available.</p></details>
+      <details class="faq"><summary>How much is delivery?</summary><p>It depends on where you are. We agree the delivery cost with you on WhatsApp before you pay.</p></details>
+      <details class="faq"><summary>Where do you deliver?</summary><p>Across Ghana and the United Kingdom. Somewhere else? Message us on WhatsApp and ask.</p></details>
+      <details class="faq"><summary>Why does an item say "price on request"?</summary><p>We haven't set a price for your country yet. Tap <b>Ask</b> and we'll tell you the price on WhatsApp.</p></details>
+      <details class="faq"><summary>Do I need an account to order?</summary><p>No, you can order as a guest. A free profile lets you track your orders, save your addresses and order again in one tap. <a href="#account" class="link">Create a profile</a></p></details>
+      <details class="faq"><summary>Can I change or cancel my order?</summary><p>Message us on WhatsApp with your order reference as soon as you can, and we'll help.</p></details>
+      </div>
+    </div>
+  </section>
+
   <section class="wrap block">
-    <div class="promo">
+    <div class="promo final">
       <div>
-        <span class="tag light">Fast &amp; friendly</span>
-        <h2>Questions before you order?</h2>
-        <p>Message the team in your country on WhatsApp and we'll help you put your order together.</p>
+        <span class="tag light">Ready when you are</span>
+        <h2>Stock up your kitchen today</h2>
+        <p>Pick your items now and send your order on WhatsApp in minutes. Questions first? Message the team in your country.</p>
+        <button class="orange big" type="button" data-jump="showroom">Start shopping <span aria-hidden="true">→</span></button>
       </div>
       <div class="promo-actions">
         <a class="wa-btn" id="promoGH" target="_blank" rel="noopener">🇬🇭 WhatsApp Ghana</a>
         <a class="wa-btn" id="promoUK" target="_blank" rel="noopener">🇬🇧 WhatsApp UK</a>
       </div>
     </div>
-  </section>
-
-  <section class="wrap block" id="how">
-    <div class="section-head"><h2>How it works</h2></div>
-    <ol class="steps">
-      <li><span aria-hidden="true">🛒</span><b>Fill your cart</b>Pick your items. Prices show in GH₵ in Ghana and £ in the UK.</li>
-      <li><span aria-hidden="true">📋</span><b>Check out</b>Add your delivery details and choose how you'd like to pay.</li>
-      <li><span aria-hidden="true">💬</span><b>Send on WhatsApp</b>Your order opens in WhatsApp. We confirm delivery and payment with you there.</li>
-    </ol>
   </section>
 </div>
 
@@ -278,7 +341,7 @@
   </div>
   <div>
     <b>Shop</b>
-    <p><a href="#cats">Categories</a><br><a href="#cart">Cart</a><br><a href="#account">My account</a></p>
+    <p><a href="#cats">Categories</a><br><a href="#cart">Cart</a><br><a href="#account">My account</a><br><a href="#" data-jump="faq">FAQs</a></p>
   </div>
   <p class="copy">© <span id="year"></span> Twitchempire Store · Twitch Empire Home Care Service</p>
 </div></footer>
@@ -329,8 +392,12 @@
   // A price left blank by the admin (e.g. no UK price yet) means "ask us"; it can't be ordered in that currency.
   const hasPrice = (p, r) => { const v = r === "GH" ? p.price_ghs : p.price_gbp; return v != null && v !== "" && Number(v) > 0; };
   const priceTxt = (p, r) => hasPrice(p, r) ? money(priceOf(p, r), r) : (r === "GH" ? "Price on request" : "UK price on request");
-  const priceHTML = (p) => region() ? `<span class="price${hasPrice(p, region()) ? "" : " ask"}">${esc(priceTxt(p, region()))}</span>`
-    : `<span class="price${hasPrice(p, "GH") ? "" : " ask"}">${esc(hasPrice(p, "GH") ? money(p.price_ghs, "GH") : "Price on request")}<small>${esc(hasPrice(p, "UK") ? money(p.price_gbp, "UK") : "£ on request")}</small></span>`;
+  // Deals: the admin can enter an old ("was") price; it only counts when it is higher than today's price.
+  const wasOf = (p, r) => Number(r === "GH" ? p.was_ghs : p.was_gbp) || 0;
+  const offPct = (p, r = region() || "GH") => hasPrice(p, r) && wasOf(p, r) > priceOf(p, r) ? Math.round((1 - priceOf(p, r) / wasOf(p, r)) * 100) : 0;
+  const wasHTML = (p, r) => offPct(p, r) ? ` <s class="was">${esc(money(wasOf(p, r), r))}</s>` : "";
+  const priceHTML = (p) => region() ? `<span class="price${hasPrice(p, region()) ? "" : " ask"}">${esc(priceTxt(p, region()))}${wasHTML(p, region())}</span>`
+    : `<span class="price${hasPrice(p, "GH") ? "" : " ask"}">${esc(hasPrice(p, "GH") ? money(p.price_ghs, "GH") : "Price on request")}${wasHTML(p, "GH")}<small>${esc(hasPrice(p, "UK") ? money(p.price_gbp, "UK") : "£ on request")}</small></span>`;
   // Stock left blank by the admin means "not counted": shown as in stock, no limit.
   const untracked = (p) => p.stock == null || p.stock === "";
   const isOut = (p) => !untracked(p) && !(Number(p.stock) > 0);
@@ -338,7 +405,7 @@
   const maxQ = (p) => untracked(p) ? 99 : Math.max(0, Number(p.stock) || 0);
   const canBuy = (p, r = region()) => !isOut(p) && (!r || hasPrice(p, r));
   const stockTxt = (p) => isOut(p) ? "Out of stock" : untracked(p) ? "In stock" : isLow(p) ? `Only ${p.stock} left` : p.stock + " in stock";
-  const badgesHTML = (p) => `${isNew(p) ? `<span class="badge new">New</span>` : ""}${isOut(p) ? `<span class="badge dark">Sold out</span>` : isLow(p) ? `<span class="badge">Only ${esc(p.stock)} left</span>` : ""}`;
+  const badgesHTML = (p) => `${offPct(p) && !isOut(p) ? `<span class="badge deal">−${offPct(p)}%</span>` : ""}${isNew(p) ? `<span class="badge new">New</span>` : ""}${isOut(p) ? `<span class="badge dark">Sold out</span>` : isLow(p) ? `<span class="badge">Only ${esc(p.stock)} left</span>` : ""}`;
   const waNumber = () => region() === "GH" ? cfg.whatsapp.GH : cfg.whatsapp.UK;
 
   // ---------- icons ----------
@@ -464,7 +531,7 @@
   const catsOf = () => [...new Set(products.map(p => (p.category || "").trim()).filter(Boolean))].sort();
   const inCat = (p, c) => (p.category || "").trim() === c;
 
-  function renderAll() { renderNew(); renderCats(); renderTabs(); renderGrid(); renderCatPage(); renderCart(); renderCheckout(); renderProduct(); }
+  function renderAll() { renderHome(); renderNew(); renderCats(); renderTabs(); renderGrid(); renderCatPage(); renderCart(); renderCheckout(); renderProduct(); }
 
   // ---------- home: category cards ----------
   let cat = "";
@@ -490,6 +557,7 @@
         <button class="cat-go" type="button" data-cat="${esc(c)}" aria-pressed="${c === cat}">${c === cat ? "Showing" : "View products"} <span aria-hidden="true">→</span></button>
         <h3>${esc(c)}</h3>
         <p class="cat-sub">${names.slice(0, 4).join(" · ")}${names.length > 4 ? " · and more" : ""}</p>
+        ${(pics => pics.length ? `<div class="cat-photos" aria-hidden="true">${pics.map(p => `<img src="${esc(p.image_url)}" alt="" loading="lazy">`).join("")}<span>${items.length} item${items.length === 1 ? "" : "s"}</span></div>` : "")(items.filter(p => safeUrl(p.image_url)).slice(0, 3))}
         <div class="cat-pills">${items.slice(0, 6).map(p => `<button type="button" class="cat-pill" data-goto="${esc(p.id)}">${esc(p.name)}</button>`).join("")}${items.length > 6 ? `<span class="cat-pill more">+${items.length - 6} more</span>` : ""}</div>
       </article>`;
     }).join("");
@@ -544,6 +612,34 @@
         <span class="stock ${out ? "out" : ""}">${esc(stockTxt(p))}</span>
       </div></article>`;
   }
+
+  // ---------- home: facts, deals, reviews ----------
+  function renderHome() {
+    const nCats = catsOf().length;
+    $("heroFacts").classList.toggle("hidden", !loaded || !products.length);
+    $("heroFacts").innerHTML = `<span><b>${products.length}</b> product${products.length === 1 ? "" : "s"}</span>${nCats ? `<span><b>${nCats}</b> categor${nCats === 1 ? "y" : "ies"}</span>` : ""}<span><b>2</b> countries</span>`;
+    const deals = products.filter(p => offPct(p) && !isOut(p)).sort((a, b) => offPct(b) - offPct(a));
+    $("deals").classList.toggle("hidden", !deals.length);
+    $("dealRow").innerHTML = deals.slice(0, 12).map(cardHTML).join("");
+    reveal($("dealRow"), seenProducts);
+  }
+  // Reviews come from config.js (real customers only); the section stays hidden while the list is empty.
+  const reviews = (cfg.reviews || []).filter(r => r && r.text);
+  $("reviews").classList.toggle("hidden", !reviews.length);
+  $("reviewList").innerHTML = reviews.map(r => `<figure class="review">
+    ${r.stars ? `<span class="stars" aria-label="${esc(r.stars)} out of 5">${"★".repeat(Math.min(5, r.stars))}${"☆".repeat(5 - Math.min(5, r.stars))}</span>` : ""}
+    <blockquote>${esc(r.text)}</blockquote>
+    <figcaption><span class="ava" aria-hidden="true">${esc((r.name || "?").trim()[0].toUpperCase())}</span><span><b>${esc(r.name || "Customer")}</b>${r.place ? `<small>${esc(r.place)}</small>` : ""}</span></figcaption>
+  </figure>`).join("");
+
+  // Buttons that scroll to a part of the home page.
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-jump]"); if (!b) return;
+    e.preventDefault();
+    const target = $(b.dataset.jump);
+    if (currentView !== "home") { go("home"); setTimeout(() => target.scrollIntoView({ behavior: "smooth" }), 120); }
+    else target.scrollIntoView({ behavior: "smooth" });
+  });
 
   // ---------- home: new arrivals ----------
   function renderNew() {
@@ -1034,7 +1130,7 @@
     currentView = v;
     document.querySelectorAll(".view").forEach(el => el.classList.toggle("hidden", el.id !== "v-" + v));
     document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === v));
-    document.body.dataset.view = v;
+    document.body.dataset.view = v; setHdr();
     if (v === "account") renderAccount(); else sessionStorage.removeItem("te_after");
     if (v === "checkout") renderCheckout();
     if (v === "product") renderProduct(); else document.title = cfg.storeName;
@@ -1044,7 +1140,7 @@
   addEventListener("hashchange", route);
   // in-page links on the home page
   document.addEventListener("click", (e) => {
-    const a = e.target.closest('a[href="#"]'); if (a && currentView === "home") { e.preventDefault(); scrollTo({ top: 0, behavior: "smooth" }); }
+    const a = e.target.closest('a[href="#"]:not([data-jump])'); if (a && currentView === "home") { e.preventDefault(); scrollTo({ top: 0, behavior: "smooth" }); }
   });
 
   // Sticky tabs and side lists sit just below the sticky header.

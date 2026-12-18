@@ -8,6 +8,12 @@ window.STORE_CONFIG = {
     UK: "447448468070"   // orders from the UK and everywhere else
   },
 
+  // Customer reviews shown on the home page. Add real reviews only, with the customer's permission.
+  // The section stays hidden while this list is empty. Example:
+  //   { name: "Ama K.", place: "Accra", stars: 5, text: "Quick delivery and everything was well packed." },
+  reviews: [
+  ],
+
   // Web app config from Firebase console:
   // Project settings > General > Your apps > Web app > SDK setup and configuration > Config.
   // Copy only the values inside firebaseConfig; leave out the import lines and initializeApp.
