@@ -49,7 +49,7 @@ After it deploys, copy your site's domain (for example `twitchempire-store.verce
 
 Stock does not go down by itself, because sales are confirmed on WhatsApp. Update quantities on the owner page after each sale.
 
-Customer reviews on the home page come from `reviews` in `config.js`. Add real reviews only, with the customer's permission; the section stays hidden while the list is empty.
+**Customer reviews.** Signed-in customers rate the shop (1–5 stars) and write a review from their profile page (the "Write a review" button on the home page goes there). Each customer has one review, which they can edit or delete. New and edited reviews wait in the **Reviews** tab of `/admin`, where the number waiting is shown. Set a review to **Published** to show it on the home page, or **Hidden** to keep it off. The home page shows the average rating of the published reviews. Reviews are stored in the `reviews` collection, one document per customer, and `firestore.rules` checks every field. You can also add reviews by hand in `reviews` in `config.js`: real ones only, with the customer's permission.
 
 ## Adding another admin
 

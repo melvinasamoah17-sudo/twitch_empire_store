@@ -45,5 +45,23 @@ service cloud.firestore {
         && request.resource.data.status in ["sent", "confirmed", "on the way", "delivered", "cancelled"];
       allow delete: if isAdmin();
     }
+
+    // Reviews: one per customer, stored at reviews/{their uid}. Anyone can read approved reviews;
+    // customers write or edit their own (it goes back to "pending"); admins approve or hide them.
+    function validReview(d) {
+      return d.keys().hasOnly(["uid", "name", "place", "stars", "text", "status", "createdAt"])
+        && d.uid == request.auth.uid && d.status == "pending" && d.createdAt == request.time
+        && d.stars is int && d.stars >= 1 && d.stars <= 5
+        && d.text is string && d.text.size() >= 10 && d.text.size() <= 600
+        && str(d.name, 60) && d.name.size() >= 1 && str(d.place, 60);
+    }
+    match /reviews/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin() || resource.data.status == "approved";
+      allow create, update: if signedIn() && request.auth.uid == uid && validReview(request.resource.data);
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"])
+        && request.resource.data.status in ["pending", "approved", "hidden"];
+      allow delete: if (signedIn() && request.auth.uid == uid) || isAdmin();
+    }
   }
 }

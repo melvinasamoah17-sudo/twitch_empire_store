@@ -259,14 +259,24 @@
   });
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) spotTimer = setInterval(() => { if (currentView === "home" && !document.hidden) stepSpot(1); }, 6000);
 
-  // Reviews come from config.js (real customers only); the section stays hidden while the list is empty.
-  const reviews = (cfg.reviews || []).filter(r => r && r.text);
-  show($("reviews"), reviews.length > 0);
-  $("reviewList").innerHTML = reviews.map(r => `<figure class="flex flex-col gap-4 rounded-3xl bg-white p-6 shadow-soft ring-1 ring-slate-200/60">
-    ${r.stars ? `<span class="tracking-widest text-accent-500" aria-label="${esc(r.stars)} out of 5">${"★".repeat(Math.min(5, r.stars))}${"☆".repeat(5 - Math.min(5, r.stars))}</span>` : ""}
-    <blockquote class="leading-relaxed">${esc(r.text)}</blockquote>
-    <figcaption class="mt-auto flex items-center gap-3"><span class="grid size-10 place-items-center rounded-full bg-brand-500 font-bold text-white" aria-hidden="true">${esc((r.name || "?").trim()[0].toUpperCase())}</span><span><b class="block">${esc(r.name || "Customer")}</b>${r.place ? `<small class="text-slate-500">${esc(r.place)}</small>` : ""}</span></figcaption>
-  </figure>`).join("");
+  // Reviews: approved customer reviews from the database, plus any written into config.js.
+  const starsTxt = (n) => { n = Math.max(0, Math.min(5, Math.round(n || 0))); return "★".repeat(n) + "☆".repeat(5 - n); };
+  const reviewCard = (r) => `<figure class="flex flex-col gap-4 rounded-3xl bg-white p-6 shadow-soft ring-1 ring-slate-200/60">
+    ${r.stars ? `<span class="tracking-widest text-accent-500" role="img" aria-label="${esc(r.stars)} out of 5 stars">${starsTxt(r.stars)}</span>` : ""}
+    <blockquote class="leading-relaxed whitespace-pre-line">${esc(r.text)}</blockquote>
+    <figcaption class="mt-auto flex items-center gap-3"><span class="grid size-10 flex-none place-items-center rounded-full bg-brand-500 font-bold text-white" aria-hidden="true">${esc(((r.name || "").trim()[0] || "?").toUpperCase())}</span><span class="min-w-0"><b class="block truncate">${esc(r.name || "Customer")}</b><small class="text-slate-500">${[r.place, r.createdAt ? fmtDate(r.createdAt) : ""].filter(Boolean).map(esc).join(" · ")}</small></span></figcaption>
+  </figure>`;
+  async function renderReviews() {
+    let list = [];
+    try { list = await Store.approvedReviews(); } catch {}
+    list = [...list, ...(cfg.reviews || [])].filter(r => r && r.text);
+    const rated = list.filter(r => r.stars >= 1 && r.stars <= 5);
+    const avg = rated.length ? rated.reduce((s, r) => s + Number(r.stars), 0) / rated.length : 0;
+    show($("reviewSummary"), rated.length > 0);
+    $("reviewSummary").innerHTML = rated.length ? `<b class="font-display text-2xl font-black text-ink">${avg.toFixed(1)}</b><span class="tracking-widest text-accent-500" aria-hidden="true">${starsTxt(avg)}</span><span>from ${rated.length} review${rated.length === 1 ? "" : "s"}</span>` : "";
+    $("reviewList").innerHTML = list.length ? list.slice(0, 12).map(reviewCard).join("")
+      : `<div class="rounded-3xl bg-white p-8 text-center shadow-soft ring-1 ring-slate-200/60 sm:col-span-2 lg:col-span-3"><span class="text-4xl" aria-hidden="true">💬</span><b class="mt-2 block">No reviews yet</b><p class="muted mt-1">Bought from us? Tell other customers how it went.</p></div>`;
+  }
 
   // Buttons that scroll to a part of the home page.
   document.addEventListener("click", (e) => {
@@ -734,6 +744,7 @@
     const dev = load("te_device_orders", []);
     show($("deviceOrders"), !user && dev.length > 0);
     $("deviceList").innerHTML = dev.map(orderCard).join("");
+    show($("authNote"), !user && location.hash === "#review");
     if (!user) return;
     const nm = profile.name || user.name || "";
     $("acctName").textContent = nm ? "Hello, " + nm.split(" ")[0] : "Your account";
@@ -741,6 +752,8 @@
     $("avatar").textContent = (nm || user.email || "?").trim()[0].toUpperCase();
     $("pname").value = nm; $("pphone").value = profile.phone || "";
     renderAddrs();
+    if (location.hash === "#review") setTimeout(() => $("reviewPanel").scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    if (!$("revForm") || !revEditing && !myRev) renderMyReview();
     try {
       const orders = await Store.myOrders(user.uid);
       $("myOrders").innerHTML = orders.length ? orders.map(orderCard).join("") : `<div class="py-8 text-center"><span class="text-4xl" aria-hidden="true">📦</span><b class="mt-2 block">No orders yet</b><p class="muted mt-1">Orders you send while signed in appear here.</p></div>`;
@@ -771,8 +784,82 @@
     catch { $("profMsg").textContent = "Could not save. Please try again."; }
   });
 
+  // ---------- your review ----------
+  let myRev = null, revEditing = false, revStars = 0;
+  const REV_STATUS = { pending: ["Waiting for approval", "bg-accent-50 text-accent-700", "We read every review before it goes on the home page."], approved: ["Published", "bg-emerald-50 text-emerald-700", "Thank you! Your review is on the home page."], hidden: ["Not shown", "bg-slate-100 text-slate-600", "This review isn't on the home page. You can edit it and send it again."] };
+  const shortName = (n) => { const w = (n || "").trim().split(/\s+/).filter(Boolean); return w.length > 1 ? w[0] + " " + w[w.length - 1][0].toUpperCase() + "." : (w[0] || ""); };
+  async function renderMyReview() {
+    if (!user) return;
+    const uid = user.uid;
+    try { myRev = await Store.myReview(uid); } catch { myRev = null; }
+    if (!user || user.uid !== uid) return;
+    paintMyReview();
+  }
+  function paintMyReview() {
+    const el = $("myReview");
+    if (myRev && !revEditing) {
+      const st = REV_STATUS[myRev.status] || REV_STATUS.pending;
+      el.innerHTML = `<div class="grid gap-2">
+        <div class="flex items-center justify-between gap-2"><span class="tracking-widest text-accent-500" role="img" aria-label="${esc(myRev.stars)} out of 5 stars">${starsTxt(myRev.stars)}</span><span class="badge ${st[1]}">${esc(st[0])}</span></div>
+        <p class="text-sm whitespace-pre-line">${esc(myRev.text)}</p>
+        <small class="text-slate-500">${esc(myRev.name)}${myRev.place ? " · " + esc(myRev.place) : ""}</small>
+        <p class="muted text-sm">${esc(st[2])}</p>
+        <div class="flex gap-2"><button type="button" class="btn btn-soft" data-rev="edit">Edit</button><button type="button" class="btn btn-ghost" data-rev="del">Delete</button></div>
+      </div>`;
+      return;
+    }
+    const r = myRev || {};
+    revStars = r.stars || 0;
+    el.innerHTML = `<form id="revForm" class="grid gap-3" novalidate>
+      <p class="muted text-sm">${myRev ? "Edited reviews are checked again before they show." : "How was your order? Your review shows on the home page after we check it."}</p>
+      <div><span class="mb-1 block text-sm font-semibold">Your rating</span>
+        <div id="revStars" class="flex gap-1" role="radiogroup" aria-label="Your rating">${[1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" data-star="${n}" class="text-3xl leading-none text-slate-300 transition hover:scale-110" aria-label="${n} star${n === 1 ? "" : "s"}">★</button>`).join("")}</div></div>
+      <label class="field">Your review<textarea id="revText" class="input min-h-28" maxlength="600" placeholder="What did you buy? How was the delivery?">${esc(r.text || "")}</textarea><small id="revCount" class="text-xs text-slate-500"></small></label>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label class="field">Show my name as<input id="revName" class="input" maxlength="60" value="${esc(r.name || shortName(profile.name || user.name || ""))}"></label>
+        <label class="field">Town <span class="font-normal text-slate-500">(optional)</span><input id="revPlace" class="input" maxlength="60" placeholder="e.g. Kumasi or London" value="${esc(r.place || "")}"></label>
+      </div>
+      <p id="revErr" class="text-sm text-red-600" role="alert"></p>
+      <div class="flex gap-2"><button class="btn btn-primary" id="revBtn">${myRev ? "Send changes" : "Send review"}</button>${myRev ? `<button type="button" class="btn btn-ghost" data-rev="cancel">Cancel</button>` : ""}</div>
+    </form>`;
+    paintStars(); countRev();
+  }
+  const paintStars = () => document.querySelectorAll("#revStars [data-star]").forEach(b => {
+    const on = Number(b.dataset.star) <= revStars;
+    b.classList.toggle("text-accent-500", on); b.classList.toggle("text-slate-300", !on);
+    b.setAttribute("aria-checked", Number(b.dataset.star) === revStars);
+  });
+  const countRev = () => { const t = $("revText"); if (t) $("revCount").textContent = `${t.value.trim().length} / 600 characters (at least 10)`; };
+  $("myReview").addEventListener("input", (e) => { if (e.target.id === "revText") countRev(); });
+  let revDelArmed = false;
+  $("myReview").addEventListener("click", async (e) => {
+    const st = e.target.closest("[data-star]");
+    if (st) { revStars = Number(st.dataset.star); paintStars(); return; }
+    const b = e.target.closest("[data-rev]"); if (!b || !user) return;
+    if (b.dataset.rev === "edit") { revEditing = true; paintMyReview(); $("revText").focus(); }
+    else if (b.dataset.rev === "cancel") { revEditing = false; paintMyReview(); }
+    else if (b.dataset.rev === "del") {
+      if (!revDelArmed) { revDelArmed = true; b.textContent = "Tap again to delete"; setTimeout(() => { revDelArmed = false; if (b.isConnected) b.textContent = "Delete"; }, 4000); return; }
+      revDelArmed = false;
+      try { await Store.deleteReview(user.uid); myRev = null; revEditing = false; paintMyReview(); renderReviews(); toast("Review deleted"); }
+      catch { toast("Could not delete the review. Please try again."); }
+    }
+  });
+  $("myReview").addEventListener("submit", async (e) => {
+    e.preventDefault(); if (!user) return;
+    const text = $("revText").value.trim(), name = $("revName").value.trim(), place = $("revPlace").value.trim();
+    const err = !revStars ? "Please choose 1 to 5 stars." : text.length < 10 ? "Please write at least 10 characters." : !name ? "Please enter the name to show." : "";
+    if (err) { $("revErr").textContent = err; return; }
+    $("revBtn").disabled = true;
+    try {
+      await Store.saveReview(user.uid, { name, place, stars: revStars, text });
+      revEditing = false; await renderMyReview(); renderReviews();
+      toast("Thank you! We'll publish your review after a quick check.");
+    } catch { $("revErr").textContent = "Could not send your review. Please try again."; $("revBtn").disabled = false; }
+  });
+
   Store.onUser(async (u) => {
-    user = u; profile = {};
+    user = u; profile = {}; myRev = null; revEditing = false;
     if (u) { try { profile = await Store.getProfile(u.uid) || {}; } catch {} }
     renderAccount(); renderCheckout();
     const back = sessionStorage.getItem("te_after");
@@ -786,7 +873,7 @@
   });
 
   // ---------- views ----------
-  const VIEWS = { "": "home", home: "home", cats: "cats", cart: "cart", order: "cart", checkout: "checkout", account: "account", done: "done" };
+  const VIEWS = { "": "home", home: "home", cats: "cats", cart: "cart", order: "cart", checkout: "checkout", account: "account", review: "account", done: "done" };
   let currentView = "home";
   const go = (v) => { location.hash = v === "home" ? "" : v; };
   function route() {
@@ -817,5 +904,5 @@
   const setHdr = () => document.documentElement.style.setProperty("--hdr", $("top").offsetHeight + "px");
   addEventListener("resize", setHdr); setHdr();
 
-  renderLoc(); route(); renderAll(); loadProducts();
+  renderLoc(); route(); renderAll(); renderReviews(); loadProducts();
 }

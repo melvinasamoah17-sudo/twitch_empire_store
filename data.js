@@ -150,8 +150,53 @@
     async setOrderStatus(id, status) {
       if (!live) { demoPut("te_demo_orders", demoGet("te_demo_orders", []).map(o => o.id === id ? { ...o, status } : o)); return; }
       await db.collection("orders").doc(id).update({ status });
+    },
+
+    // ---------- reviews ----------
+    // One review per customer, stored at reviews/{uid}. New and edited reviews wait as "pending"
+    // until an admin approves them; only "approved" reviews are public.
+    async approvedReviews() {
+      if (!live) return demoGet("te_demo_reviews", []).filter(r => r.status === "approved").sort((a, b) => b.createdAt - a.createdAt);
+      const snap = await db.collection("reviews").where("status", "==", "approved").get();
+      return snap.docs.map(reviewRow).sort((a, b) => b.createdAt - a.createdAt);
+    },
+
+    async myReview(uid) {
+      if (!live) return demoGet("te_demo_reviews", []).find(r => r.id === uid) || null;
+      const d = await db.collection("reviews").doc(uid).get();
+      return d.exists ? reviewRow(d) : null;
+    },
+
+    async saveReview(uid, { name, place, stars, text }) {
+      const fields = { uid, name, place, stars, text, status: "pending" };
+      if (!live) {
+        demoPut("te_demo_reviews", [{ ...fields, id: uid, createdAt: Date.now() }, ...demoGet("te_demo_reviews", []).filter(r => r.id !== uid)]);
+        return;
+      }
+      await db.collection("reviews").doc(uid).set({ ...fields, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    },
+
+    async deleteReview(id) {
+      if (!live) { demoPut("te_demo_reviews", demoGet("te_demo_reviews", []).filter(r => r.id !== id)); return; }
+      await db.collection("reviews").doc(id).delete();
+    },
+
+    // Owner page only.
+    async allReviews() {
+      if (!live) return demoGet("te_demo_reviews", []).sort((a, b) => b.createdAt - a.createdAt);
+      const snap = await db.collection("reviews").orderBy("createdAt", "desc").limit(300).get();
+      return snap.docs.map(reviewRow);
+    },
+
+    async setReviewStatus(id, status) {
+      if (!live) { demoPut("te_demo_reviews", demoGet("te_demo_reviews", []).map(r => r.id === id ? { ...r, status } : r)); return; }
+      await db.collection("reviews").doc(id).update({ status });
     }
   };
+  function reviewRow(d) {
+    const r = d.data();
+    return { id: d.id, ...r, createdAt: r.createdAt && r.createdAt.toMillis ? r.createdAt.toMillis() : Date.now() };
+  }
 
   const demoUserCbs = [];
   function demoGet(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }

@@ -42,6 +42,19 @@
     <div class="admin-tabs mb-5 inline-flex rounded-2xl bg-white p-1 shadow-soft ring-1 ring-slate-200/60" role="tablist">
       <button type="button" data-tab="products" role="tab" aria-selected="true" class="min-h-11 rounded-xl px-5 font-semibold text-slate-500 aria-selected:bg-ink aria-selected:text-white">Products</button>
       <button type="button" data-tab="orders" role="tab" aria-selected="false" class="min-h-11 rounded-xl px-5 font-semibold text-slate-500 aria-selected:bg-ink aria-selected:text-white">Orders <b id="newCount" class="ml-1 rounded-full bg-accent-500 px-2 py-0.5 text-xs text-[#1c1206]" hidden>0</b></button>
+      <button type="button" data-tab="reviews" role="tab" aria-selected="false" class="min-h-11 rounded-xl px-5 font-semibold text-slate-500 aria-selected:bg-ink aria-selected:text-white">Reviews <b id="revCount" class="ml-1 rounded-full bg-accent-500 px-2 py-0.5 text-xs text-[#1c1206]" hidden>0</b></button>
+    </div>
+
+    <div id="reviewsTab" hidden>
+      <div class="panel">
+        <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="text-2xl">Customer reviews</h2>
+          <select id="revFilter" class="input max-w-56" aria-label="Show reviews with status">
+            <option value="">All reviews</option><option value="pending">Waiting for approval</option><option value="approved">Published</option><option value="hidden">Hidden</option>
+          </select>
+        </div>
+        <p class="muted mt-2">Signed-in customers write these from their profile page. Only <b>Published</b> reviews show on the home page. When a customer edits a review it waits for approval again.</p>
+        <div id="reviewsList" class="mt-2 divide-y divide-slate-100"></div>
+      </div>
     </div>
 
     <div id="ordersTab" hidden>
@@ -135,7 +148,7 @@
     $("app").hidden = !admin;
     $("out").hidden = !ok;
     if (ok && !admin) $("notAdminUid").textContent = "This account's User UID: " + (firebase.auth().currentUser?.uid || "unknown");
-    if (admin) { load(); renderOrders(); }
+    if (admin) { load(); renderOrders(); loadReviews(); }
   }
 
   // ---------- orders ----------
@@ -171,7 +184,53 @@
     document.querySelectorAll(".admin-tabs [data-tab]").forEach(x => x.setAttribute("aria-selected", x === b));
     $("productsTab").hidden = b.dataset.tab !== "products";
     $("ordersTab").hidden = b.dataset.tab !== "orders";
+    $("reviewsTab").hidden = b.dataset.tab !== "reviews";
     if (b.dataset.tab === "orders") { try { orders = await Store.allOrders(); } catch {} renderOrders(); }
+    if (b.dataset.tab === "reviews") loadReviews();
+  });
+
+  // ---------- reviews ----------
+  let reviews = [], revErr = "";
+  const REV = [["pending", "Waiting for approval"], ["approved", "Published"], ["hidden", "Hidden"]];
+  const stars = (n) => "★".repeat(n) + "☆".repeat(5 - n);
+  async function loadReviews() {
+    try { reviews = await Store.allReviews(); revErr = ""; }
+    catch (e) { revErr = "Could not load reviews: " + (e.message || e) + ". Have the latest Firestore rules been published?"; }
+    renderReviews();
+  }
+  function renderReviews() {
+    const f = $("revFilter").value;
+    const waiting = reviews.filter(r => (r.status || "pending") === "pending").length;
+    $("revCount").textContent = waiting; $("revCount").hidden = !waiting;
+    if (revErr) { $("reviewsList").innerHTML = `<p class="py-4 text-sm text-red-600">${esc(revErr)}</p>`; return; }
+    const list = reviews.filter(r => !f || (r.status || "pending") === f);
+    $("reviewsList").innerHTML = list.length ? list.map(r => `<div class="grid gap-1.5 py-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span><span class="tracking-widest text-accent-500" aria-label="${esc(r.stars)} out of 5 stars">${stars(Math.max(0, Math.min(5, r.stars || 0)))}</span> <b class="ml-1">${esc(r.name)}</b>${r.place ? ` <span class="text-sm text-slate-500">· ${esc(r.place)}</span>` : ""}</span>
+        <span class="flex gap-2"><select data-rev-status="${esc(r.id)}" aria-label="Status of the review by ${esc(r.name)}" class="input max-w-52 py-2">${REV.map(([v, l]) => `<option value="${v}"${(r.status || "pending") === v ? " selected" : ""}>${l}</option>`).join("")}</select>
+        <button type="button" class="btn btn-ghost" data-rev-del="${esc(r.id)}">Delete</button></span>
+      </div>
+      <p class="text-sm whitespace-pre-line">${esc(r.text)}</p>
+      <span class="text-xs text-slate-500">${r.createdAt ? esc(new Date(r.createdAt).toLocaleString()) : ""}</span>
+    </div>`).join("") : `<p class="py-4 text-sm text-slate-500">No reviews ${f ? "with this status" : "yet"}.</p>`;
+  }
+  $("revFilter").addEventListener("change", renderReviews);
+  $("reviewsList").addEventListener("change", async (e) => {
+    const s = e.target.closest("[data-rev-status]"); if (!s) return;
+    try {
+      await Store.setReviewStatus(s.dataset.revStatus, s.value);
+      const r = reviews.find(x => x.id === s.dataset.revStatus); if (r) r.status = s.value;
+      renderReviews();
+    } catch (err) { alert("Could not update the review: " + err.message); }
+  });
+  let delArmed = null;
+  $("reviewsList").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-rev-del]"); if (!b) return;
+    const id = b.dataset.revDel;
+    if (delArmed !== id) { delArmed = id; b.textContent = "Tap again to delete"; setTimeout(() => { if (delArmed === id) delArmed = null; if (b.isConnected) b.textContent = "Delete"; }, 4000); return; }
+    delArmed = null;
+    try { await Store.deleteReview(id); reviews = reviews.filter(r => r.id !== id); renderReviews(); }
+    catch (err) { alert("Could not delete the review: " + err.message); }
   });
 
   async function load() {
