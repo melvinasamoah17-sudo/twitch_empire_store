@@ -39,7 +39,7 @@ After it deploys, copy your site's domain (for example `twitchempire-store.verce
 
 ## 3. Start selling
 
-1. Open `https://<your-site>/admin.html`, sign in with the email and password from step 1.3, and add your products. Only the name and the GH₵ price are required:
+1. Open `https://<your-site>/admin` (the owner page; `/admin.html` redirects there), sign in with the email and password from step 1.3, and add your products. Only the name and the GH₵ price are required:
    - **£ price** blank: UK customers see "UK price on request" and an **Ask** button that opens WhatsApp, and can't add it to their cart.
    - **Stock** blank: shown as "In stock" with no limit. Type `0` to show it as sold out.
    - **On offer?** Open "Add the old price" on a product and enter its old price. It shows crossed out with a "−%" badge, and the product appears under **Deals** on the home page. Clear it when the offer ends.
