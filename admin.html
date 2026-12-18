@@ -7,101 +7,103 @@
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<header class="bar"><div class="in">
-  <a href="index.html" class="brand"><img src="img/logo.png" alt="" width="52" height="53"><span>Twitchempire<small>Owner page</small></span></a>
-  <a href="index.html">View showroom</a>
-  <button id="out" class="ghost hidden">Sign out</button>
-</div></header>
+<header class="sticky top-0 z-30 border-b border-slate-200/70 bg-white/90 backdrop-blur">
+  <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 lg:px-8">
+    <a href="index.html" class="flex items-center gap-2.5"><img src="img/logo.png" alt="" class="size-11"><span class="font-display text-xl leading-none font-black text-brand-500">Twitchempire<small class="block text-xs font-bold text-accent-600">Owner page</small></span></a>
+    <a href="index.html" class="link ml-auto text-sm">View shop</a>
+    <button id="out" class="btn btn-ghost" hidden>Sign out</button>
+  </div>
+</header>
 
-<main class="wrap">
-  <div id="demo" class="msg hidden">Demo mode: Firebase is not set up yet, so products are saved only in this browser. Any email and password will sign you in.</div>
+<main class="mx-auto max-w-7xl px-4 py-6 lg:px-8">
+  <div id="demo" class="mb-4 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900" hidden>Demo mode: Firebase is not set up yet, so products are saved only in this browser. Any email and password will sign you in.</div>
 
-  <section id="login" class="panel hidden" style="max-width:420px;margin:40px auto">
-    <h2>Sign in</h2>
-    <form id="loginForm">
-      <label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
-      <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
-      <p id="loginErr" class="out"></p>
-      <button class="primary" type="submit">Sign in</button>
+  <section id="login" class="panel mx-auto mt-10 max-w-md" hidden>
+    <h2 class="text-2xl">Sign in</h2>
+    <form id="loginForm" class="mt-4">
+      <label class="field" for="email">Email</label><input id="email" class="input" type="email" autocomplete="username" required>
+      <label class="field" for="pw">Password</label><input id="pw" class="input" type="password" autocomplete="current-password" required>
+      <p id="loginErr" class="mt-3 text-sm font-semibold text-red-600"></p>
+      <button class="btn btn-primary btn-lg mt-2 w-full" type="submit">Sign in</button>
     </form>
   </section>
 
-  <section id="notAdmin" class="panel hidden" style="max-width:520px;margin:40px auto">
-    <h2>This account can't manage the store</h2>
-    <p class="note">You're signed in with a customer account. Sign out and sign in with an admin account. To make this account an admin, add its User UID to the admin list in firestore.rules and storage.rules.</p>
-    <p class="note" id="notAdminUid"></p>
+  <section id="notAdmin" class="panel mx-auto mt-10 max-w-lg" hidden>
+    <h2 class="text-2xl">This account can't manage the store</h2>
+    <p class="muted mt-2">You're signed in with a customer account. Sign out and sign in with an admin account. To make this account an admin, add its User UID to the admin list in firestore.rules and storage.rules.</p>
+    <p id="notAdminUid" class="muted mt-2 font-mono"></p>
   </section>
 
-  <section id="app" class="hidden">
-    <div class="admin-tabs" role="tablist">
-      <button type="button" class="on" data-tab="products" role="tab">Products</button>
-      <button type="button" data-tab="orders" role="tab">Orders <b id="newCount" class="newcount hidden">0</b></button>
+  <section id="app" hidden>
+    <div class="admin-tabs mb-5 inline-flex rounded-2xl bg-white p-1 shadow-soft ring-1 ring-slate-200/60" role="tablist">
+      <button type="button" data-tab="products" role="tab" aria-selected="true" class="min-h-11 rounded-xl px-5 font-semibold text-slate-500 aria-selected:bg-ink aria-selected:text-white">Products</button>
+      <button type="button" data-tab="orders" role="tab" aria-selected="false" class="min-h-11 rounded-xl px-5 font-semibold text-slate-500 aria-selected:bg-ink aria-selected:text-white">Orders <b id="newCount" class="ml-1 rounded-full bg-accent-500 px-2 py-0.5 text-xs text-[#1c1206]" hidden>0</b></button>
     </div>
 
-    <div id="ordersTab" class="hidden">
+    <div id="ordersTab" hidden>
       <div class="panel">
-        <div class="row between"><h2>Customer orders</h2>
-          <select id="statusFilter" aria-label="Show orders with status" style="max-width:220px">
+        <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="text-2xl">Customer orders</h2>
+          <select id="statusFilter" class="input max-w-56" aria-label="Show orders with status">
             <option value="">All orders</option><option value="sent">New (sent)</option><option value="confirmed">Confirmed</option>
             <option value="on the way">On the way</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option>
           </select>
         </div>
-        <p class="note">Orders from customers who were signed in when they checked out. Every order also arrives on WhatsApp. Stock doesn't change by itself: update quantities in Products after a sale.</p>
-        <div id="orders"></div>
+        <p class="muted mt-2">Orders from customers who were signed in when they checked out. Every order also arrives on WhatsApp. Stock doesn't change by itself: update quantities in Products after a sale.</p>
+        <div id="orders" class="mt-2 divide-y divide-slate-100"></div>
       </div>
     </div>
 
-    <div class="two" id="productsTab">
-      <div class="stack">
+    <div id="productsTab" class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+      <div class="grid gap-5">
       <form id="form" class="panel">
-        <h2 id="formTitle">Add a product</h2>
+        <h2 id="formTitle" class="text-2xl">Add a product</h2>
         <input type="hidden" id="pid">
-        <label for="name">Product name</label><input id="name" required placeholder="e.g. Gari (white)">
-        <label for="category">Category (optional)</label><input id="category" list="catList" placeholder="e.g. Cereals & oats, Canned foods">
+        <label class="field" for="name">Product name</label><input id="name" class="input" required placeholder="e.g. Brown rice">
+        <label class="field" for="category">Category (optional)</label><input id="category" class="input" list="catList" placeholder="e.g. Cereals & oats, Canned foods">
         <datalist id="catList"></datalist>
-        <label for="unit">Sold per</label><input id="unit" placeholder="e.g. 1 kg bag, tin, tuber">
-        <div class="two">
-          <div><label for="ghs">Price in Ghana cedis (GH₵)</label><input id="ghs" type="number" min="0" step="0.01" required></div>
-          <div><label for="gbp">Price in pounds (£, optional)</label><input id="gbp" type="number" min="0" step="0.01" placeholder="Blank: UK customers ask"></div>
+        <label class="field" for="unit">Sold per</label><input id="unit" class="input" placeholder="e.g. 1 kg bag, tin, box">
+        <div class="grid gap-x-3 sm:grid-cols-2">
+          <div><label class="field" for="ghs">Price in Ghana cedis (GH₵)</label><input id="ghs" class="input" type="number" min="0" step="0.01" required></div>
+          <div><label class="field" for="gbp">Price in pounds (£, optional)</label><input id="gbp" class="input" type="number" min="0" step="0.01" placeholder="Blank: UK customers ask"></div>
         </div>
-        <details class="deal-box"><summary>On offer? Add the old price</summary>
-          <p class="note">Shown crossed out with a "−%" badge, and the product appears under <b>Deals</b> on the home page. Leave blank when it's not on offer.</p>
-          <div class="two">
-            <div><label for="wasGhs">Old price (GH₵)</label><input id="wasGhs" type="number" min="0" step="0.01"></div>
-            <div><label for="wasGbp">Old price (£)</label><input id="wasGbp" type="number" min="0" step="0.01"></div>
+        <details class="deal-box group mt-4 rounded-2xl border border-dashed border-slate-300 px-4 py-3"><summary class="cursor-pointer font-semibold text-brand-600">On offer? Add the old price</summary>
+          <p class="muted mt-2">Shown crossed out with a "−%" badge, and the product appears under <b>Deals</b> on the home page. Leave blank when it's not on offer.</p>
+          <div class="grid gap-x-3 sm:grid-cols-2">
+            <div><label class="field" for="wasGhs">Old price (GH₵)</label><input id="wasGhs" class="input" type="number" min="0" step="0.01"></div>
+            <div><label class="field" for="wasGbp">Old price (£)</label><input id="wasGbp" class="input" type="number" min="0" step="0.01"></div>
           </div>
         </details>
-        <label for="desc">Description (optional)</label><textarea id="desc" rows="3" maxlength="2000" placeholder="What it is, where it's from, how to use it, size or weight"></textarea>
-        <label for="stock">Quantity in stock (optional)</label><input id="stock" type="number" min="0" step="1" placeholder="Blank: don't count, always in stock">
-        <p class="note">Leave blank if you don't count stock. Type 0 to show it as sold out.</p>
-        <label for="photo">Photo</label><input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
-        <img id="preview" class="thumb hidden" alt="" style="width:120px;height:120px;margin-top:8px">
-        <p id="formErr" class="out"></p>
-        <div class="row" style="margin-top:12px">
-          <button class="primary" type="submit" id="saveBtn">Save product</button>
-          <button class="ghost" type="button" id="cancel">Clear</button>
+        <label class="field" for="desc">Description (optional)</label><textarea id="desc" class="input" rows="3" maxlength="2000" placeholder="What it is, where it's from, how to use it, size or weight"></textarea>
+        <label class="field" for="stock">Quantity in stock (optional)</label><input id="stock" class="input" type="number" min="0" step="1" placeholder="Blank: don't count, always in stock">
+        <p class="muted mt-1.5">Leave blank if you don't count stock. Type 0 to show it as sold out.</p>
+        <label class="field" for="photo">Photo</label><input id="photo" type="file" accept="image/jpeg,image/png,image/webp" class="block w-full text-sm file:mr-3 file:rounded-xl file:border-0 file:bg-brand-50 file:px-4 file:py-2.5 file:font-semibold file:text-brand-600 hover:file:bg-brand-100">
+        <img id="preview" class="mt-3 size-32 rounded-2xl object-cover ring-1 ring-slate-200" alt="" hidden>
+        <p id="formErr" class="mt-3 text-sm font-semibold text-red-600"></p>
+        <div class="mt-3 flex gap-2">
+          <button class="btn btn-primary" type="submit" id="saveBtn">Save product</button>
+          <button class="btn btn-ghost" type="button" id="cancel">Clear</button>
         </div>
       </form>
 
-      <details class="panel bulk" id="bulk">
-        <summary><h2>Add many products at once</h2></summary>
-        <p class="note">One product per line: <b>Category | Name | GH₵ price | £ price | Sold per</b>. The £ price and "Sold per" are optional. Products already in the shop (same name) are skipped. Add photos afterwards with Edit.</p>
-        <textarea id="bulkText" rows="14" spellcheck="false" placeholder="Rice | Brown rice | 400"></textarea>
-        <p class="note" id="bulkMsg" role="status"></p>
-        <div class="row"><button class="primary" type="button" id="bulkBtn">Check list</button><button class="ghost" type="button" id="bulkClear">Clear</button></div>
+      <details class="panel group" id="bulk">
+        <summary class="flex cursor-pointer items-center gap-3"><span class="grid size-8 place-items-center rounded-full bg-brand-50 font-black text-brand-500 group-open:rotate-45 transition">+</span><h2 class="text-xl">Add many products at once</h2></summary>
+        <p class="muted mt-3">One product per line: <b>Category | Name | GH₵ price | £ price | Sold per</b>. The £ price and "Sold per" are optional. Products already in the shop (same name) are skipped. Add photos afterwards with Edit.</p>
+        <textarea id="bulkText" class="input mt-3 font-mono text-[13px] leading-relaxed" rows="14" spellcheck="false" placeholder="Rice | Brown rice | 400"></textarea>
+        <p id="bulkMsg" class="muted mt-2" role="status"></p>
+        <div class="mt-2 flex gap-2"><button class="btn btn-primary" type="button" id="bulkBtn">Check list</button><button class="btn btn-ghost" type="button" id="bulkClear">Clear</button></div>
       </details>
       </div>
 
       <div class="panel">
-        <h2>Your products</h2>
-        <p class="note" id="count"></p>
-        <div style="overflow-x:auto"><table>
-          <thead><tr><th></th><th>Product</th><th>GH₵</th><th>£</th><th>Stock</th><th></th></tr></thead>
-          <tbody id="list"></tbody>
+        <h2 class="text-2xl">Your products</h2>
+        <p id="count" class="muted mt-1"></p>
+        <div class="mt-3 overflow-x-auto"><table class="w-full text-left text-sm">
+          <thead class="text-xs tracking-wider text-slate-500 uppercase"><tr><th class="py-2"></th><th class="py-2">Product</th><th class="py-2">GH₵</th><th class="py-2">£</th><th class="py-2">Stock</th><th class="py-2"></th></tr></thead>
+          <tbody id="list" class="divide-y divide-slate-100"></tbody>
         </table></div>
       </div>
     </div>
@@ -120,7 +122,7 @@
   let products = [], photoUrl = "";
 
   async function boot() {
-    if (!Store.live) $("demo").classList.remove("hidden");
+    if (!Store.live) $("demo").hidden = false;
     const ok = await Store.isSignedIn();
     // Customers can sign in too: only admins (as listed in the rules) may read all orders.
     let admin = ok;
@@ -128,10 +130,10 @@
       try { orders = await Store.allOrders(); }
       catch (e) { if (/permission/i.test(e.code || e.message)) admin = false; }
     }
-    $("login").classList.toggle("hidden", ok);
-    $("notAdmin").classList.toggle("hidden", !ok || admin);
-    $("app").classList.toggle("hidden", !admin);
-    $("out").classList.toggle("hidden", !ok);
+    $("login").hidden = ok;
+    $("notAdmin").hidden = !ok || admin;
+    $("app").hidden = !admin;
+    $("out").hidden = !ok;
     if (ok && !admin) $("notAdminUid").textContent = "This account's User UID: " + (firebase.auth().currentUser?.uid || "unknown");
     if (admin) { load(); renderOrders(); }
   }
@@ -144,16 +146,16 @@
     const f = $("statusFilter").value;
     const list = orders.filter(o => !f || (o.status || "sent") === f);
     const fresh = orders.filter(o => (o.status || "sent") === "sent").length;
-    $("newCount").textContent = fresh; $("newCount").classList.toggle("hidden", !fresh);
-    $("orders").innerHTML = list.length ? list.map(o => `<div class="ocard">
-      <div class="row between"><b>Order ${esc(o.ref || o.id)} · ${esc(money(o.total, o.region))}</b>
-        <select data-status="${esc(o.id)}" aria-label="Status of order ${esc(o.ref || "")}" style="max-width:190px">${STATUSES.map(([v, l]) => `<option value="${esc(v)}"${(o.status || "sent") === v ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></div>
-      <span class="note">${esc(new Date(o.createdAt).toLocaleString())} · ${esc(o.region === "GH" ? "Ghana" : "UK")} · ${esc(o.payment || "")}</span>
-      <p class="oitems">${(o.items || []).map(i => `${esc(i.name)}${i.unit ? " (" + esc(i.unit) + ")" : ""} ×${esc(i.qty)}`).join(", ")}</p>
-      <span class="note"><b>${esc(o.name)}</b> · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>${o.email ? " · " + esc(o.email) : ""}</span>
-      <span class="note">${esc(o.address)}${o.map && safeUrl(o.map) ? ` · <a href="${esc(o.map)}" target="_blank" rel="noopener">Map</a>` : ""}</span>
-      ${o.note ? `<span class="note">Note: ${esc(o.note)}</span>` : ""}
-    </div>`).join("") : `<p class="note">No orders ${f ? "with this status" : "yet"}.</p>`;
+    $("newCount").textContent = fresh; $("newCount").hidden = !fresh;
+    $("orders").innerHTML = list.length ? list.map(o => `<div class="grid gap-1 py-4">
+      <div class="flex flex-wrap items-center justify-between gap-2"><b>Order ${esc(o.ref || o.id)} · ${esc(money(o.total, o.region))}</b>
+        <select data-status="${esc(o.id)}" aria-label="Status of order ${esc(o.ref || "")}" class="input max-w-48 py-2">${STATUSES.map(([v, l]) => `<option value="${esc(v)}"${(o.status || "sent") === v ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></div>
+      <span class="text-sm text-slate-500">${esc(new Date(o.createdAt).toLocaleString())} · ${esc(o.region === "GH" ? "Ghana" : "UK")} · ${esc(o.payment || "")}</span>
+      <p class="text-sm">${(o.items || []).map(i => `${esc(i.name)}${i.unit ? " (" + esc(i.unit) + ")" : ""} ×${esc(i.qty)}`).join(", ")}</p>
+      <span class="text-sm text-slate-500"><b>${esc(o.name)}</b> · <a class="link" href="tel:${esc(o.phone)}">${esc(o.phone)}</a>${o.email ? " · " + esc(o.email) : ""}</span>
+      <span class="text-sm text-slate-500">${esc(o.address)}${o.map && safeUrl(o.map) ? ` · <a class="link" href="${esc(o.map)}" target="_blank" rel="noopener">Map</a>` : ""}</span>
+      ${o.note ? `<span class="text-sm text-slate-500">Note: ${esc(o.note)}</span>` : ""}
+    </div>`).join("") : `<p class="text-sm text-slate-500">No orders ${f ? "with this status" : "yet"}.</p>`;
   }
   $("statusFilter").addEventListener("change", renderOrders);
   $("orders").addEventListener("change", async (e) => {
@@ -166,9 +168,9 @@
   });
   document.querySelector(".admin-tabs").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-tab]"); if (!b) return;
-    document.querySelectorAll(".admin-tabs [data-tab]").forEach(x => x.classList.toggle("on", x === b));
-    $("productsTab").classList.toggle("hidden", b.dataset.tab !== "products");
-    $("ordersTab").classList.toggle("hidden", b.dataset.tab !== "orders");
+    document.querySelectorAll(".admin-tabs [data-tab]").forEach(x => x.setAttribute("aria-selected", x === b));
+    $("productsTab").hidden = b.dataset.tab !== "products";
+    $("ordersTab").hidden = b.dataset.tab !== "orders";
     if (b.dataset.tab === "orders") { try { orders = await Store.allOrders(); } catch {} renderOrders(); }
   });
 
@@ -184,15 +186,15 @@
       if (missing.length) { $("bulkText").value = missing.join("\n"); $("bulk").open = true; }
     }
     $("list").innerHTML = products.map(p => `<tr>
-      <td>${safeUrl(p.image_url) ? `<img class="thumb" src="${esc(p.image_url)}" alt="">` : `<span class="thumb" style="display:inline-block"></span>`}</td>
-      <td><strong>${esc(p.name)}</strong><br><span class="note">${esc([p.category, p.unit].filter(Boolean).join(" · "))}</span></td>
-      <td>${price(p.price_ghs)}${Number(p.was_ghs) > Number(p.price_ghs) ? `<br><span class="note">was ${Number(p.was_ghs).toFixed(2)}</span>` : ""}</td><td>${price(p.price_gbp)}</td>
-      <td class="${p.stock == null || p.stock > 0 ? "" : "out"}">${p.stock == null ? "–" : p.stock > 0 ? p.stock : "Out"}</td>
-      <td><div class="row"><button class="ghost" data-edit="${esc(p.id)}">Edit</button><button class="ghost" data-del="${esc(p.id)}">Delete</button></div></td>
+      <td class="py-3 pr-3">${safeUrl(p.image_url) ? `<img class="size-12 rounded-xl object-cover" src="${esc(p.image_url)}" alt="">` : `<span class="block size-12 rounded-xl bg-slate-100"></span>`}</td>
+      <td><strong>${esc(p.name)}</strong><br><span class="text-sm text-slate-500">${esc([p.category, p.unit].filter(Boolean).join(" · "))}</span></td>
+      <td>${price(p.price_ghs)}${Number(p.was_ghs) > Number(p.price_ghs) ? `<br><span class="text-sm text-slate-500">was ${Number(p.was_ghs).toFixed(2)}</span>` : ""}</td><td>${price(p.price_gbp)}</td>
+      <td class="${p.stock == null || p.stock > 0 ? "" : "font-semibold text-red-600"}">${p.stock == null ? "–" : p.stock > 0 ? p.stock : "Out"}</td>
+      <td class="py-3"><div class="flex justify-end gap-2"><button class="btn btn-ghost min-h-10 px-3" data-edit="${esc(p.id)}">Edit</button><button class="btn btn-ghost min-h-10 px-3 hover:border-red-500 hover:text-red-600" data-del="${esc(p.id)}">Delete</button></div></td>
     </tr>`).join("");
   }
 
-  const price = (v) => v == null || v === "" ? `<span class="note">–</span>` : Number(v).toFixed(2);
+  const price = (v) => v == null || v === "" ? `<span class="text-sm text-slate-500">–</span>` : Number(v).toFixed(2);
 
   // ---------- add many products at once ----------
   // Starter list from the shop's "Foodstuffs and prices" sheet (GH₵). UK prices and photos are added later.
@@ -262,7 +264,7 @@ Household | Soap | 30`;
   $("bulkBtn").addEventListener("click", async () => {
     if (!bulkReady) {
       const { rows, bad, skip } = parseBulk();
-      $("bulkMsg").innerHTML = (bad.length ? `<span class="out">Check line${bad.length === 1 ? "" : "s"} ${bad.join(", ")}: each needs a name and a GH₵ price.</span><br>` : "")
+      $("bulkMsg").innerHTML = (bad.length ? `<span class="font-semibold text-red-600">Check line${bad.length === 1 ? "" : "s"} ${bad.join(", ")}: each needs a name and a GH₵ price.</span><br>` : "")
         + `${rows.length} new product${rows.length === 1 ? "" : "s"} ready to add` + (skip.length ? `, ${skip.length} already in the shop will be skipped` : "") + ".";
       if (rows.length && !bad.length) { bulkReady = rows; $("bulkBtn").textContent = `Add ${rows.length} product${rows.length === 1 ? "" : "s"}`; }
       return;
@@ -274,14 +276,14 @@ Household | Soap | 30`;
       $("bulkMsg").textContent = `Added ${done} product${done === 1 ? "" : "s"}. Use Edit to add a photo, UK price or stock to each.`;
       $("bulkText").value = "";
     } catch (err) {
-      $("bulkMsg").innerHTML = `<span class="out">Stopped after ${done} of ${rows.length}: ${esc(err.message)}. Press Check list to add the rest.</span>`;
+      $("bulkMsg").innerHTML = `<span class="font-semibold text-red-600">Stopped after ${done} of ${rows.length}: ${esc(err.message)}. Press Check list to add the rest.</span>`;
     }
     $("bulkBtn").disabled = false; $("bulkBtn").textContent = "Check list"; load();
   });
 
   function clearForm() {
     $("form").reset(); $("pid").value = ""; photoUrl = "";
-    $("preview").classList.add("hidden"); $("formTitle").textContent = "Add a product"; $("formErr").textContent = "";
+    $("preview").hidden = true; $("formTitle").textContent = "Add a product"; $("formErr").textContent = "";
     document.querySelector(".deal-box").open = false;
   }
 
@@ -297,7 +299,7 @@ Household | Soap | 30`;
 
   $("photo").addEventListener("change", () => {
     const f = $("photo").files[0]; if (!f) return;
-    $("preview").src = URL.createObjectURL(f); $("preview").classList.remove("hidden");
+    $("preview").src = URL.createObjectURL(f); $("preview").hidden = false;
   });
 
   $("form").addEventListener("submit", async (e) => {
@@ -334,7 +336,7 @@ Household | Soap | 30`;
       $("ghs").value = p.price_ghs ?? ""; $("gbp").value = p.price_gbp ?? ""; $("stock").value = p.stock ?? "";
       $("wasGhs").value = p.was_ghs ?? ""; $("wasGbp").value = p.was_gbp ?? ""; document.querySelector(".deal-box").open = !!(p.was_ghs || p.was_gbp);
       photoUrl = p.image_url || "";
-      if (safeUrl(photoUrl)) { $("preview").src = photoUrl; $("preview").classList.remove("hidden"); }
+      if (safeUrl(photoUrl)) { $("preview").src = photoUrl; $("preview").hidden = false; }
       $("formTitle").textContent = "Edit " + p.name;
       $("form").scrollIntoView({ behavior: "smooth" });
     }

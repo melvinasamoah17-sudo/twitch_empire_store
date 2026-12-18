@@ -1,0 +1,102 @@
+/* Tailwind source for the store. Build with: npm run build (writes css/app.css). */
+@import "tailwindcss";
+@source "../index.html";
+@source "../admin.html";
+@source "../js";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Nunito", "Inter", ui-sans-serif, sans-serif;
+
+  /* TEHCS blue */
+  --color-brand-50: #eef7fd;
+  --color-brand-100: #d9edfa;
+  --color-brand-200: #b6dbf4;
+  --color-brand-300: #84c1ea;
+  --color-brand-400: #3f9bd6;
+  --color-brand-500: #0a76bb;
+  --color-brand-600: #085f97;
+  --color-brand-700: #0a4c77;
+  --color-brand-800: #0d3f62;
+  --color-brand-900: #0f2f48;
+  /* TEHCS orange */
+  --color-accent-50: #fff5eb;
+  --color-accent-100: #ffe6cc;
+  --color-accent-200: #fdca97;
+  --color-accent-400: #f99b45;
+  --color-accent-500: #f5821f;
+  --color-accent-600: #d96a0b;
+  --color-accent-700: #b4530b;
+  --color-ink: #17263a;
+  --color-wa: #1fa855;
+
+  --shadow-soft: 0 1px 2px rgb(23 38 58 / .05), 0 8px 24px rgb(23 38 58 / .06);
+  --shadow-lift: 0 2px 6px rgb(23 38 58 / .08), 0 18px 40px rgb(23 38 58 / .12);
+
+  --animate-rise: rise .55s cubic-bezier(.2,.7,.2,1) both;
+  --animate-pop: pop .5s cubic-bezier(.3,1.6,.5,1) both;
+  --animate-float: float 5s ease-in-out infinite;
+  --animate-bump: bump .4s ease;
+  @keyframes rise { from { opacity: 0; transform: translateY(22px) } to { opacity: 1; transform: none } }
+  @keyframes pop { from { transform: scale(.6); opacity: 0 } to { transform: none; opacity: 1 } }
+  @keyframes float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
+  @keyframes bump { 50% { transform: scale(1.3) } }
+}
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent }
+  body { @apply bg-slate-50 font-sans text-ink antialiased; overflow-x: clip }
+  h1, h2, h3 { @apply font-display font-extrabold tracking-tight }
+  button { cursor: pointer }
+  :focus-visible { @apply outline-3 outline-offset-2 outline-accent-500 }
+  [hidden] { display: none !important }
+  summary { list-style: none }
+  summary::-webkit-details-marker { display: none }
+}
+
+@layer components {
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 font-semibold whitespace-nowrap transition duration-150 active:scale-[.97] disabled:pointer-events-none disabled:opacity-50 }
+  .btn-lg { @apply min-h-13 rounded-2xl px-7 text-[17px] }
+  .btn-dark { @apply bg-ink text-white hover:bg-brand-900 }
+  .btn-primary { @apply bg-brand-500 text-white hover:bg-brand-600 }
+  .btn-accent { @apply bg-accent-500 font-bold text-[#1c1206] hover:bg-accent-400 }
+  .btn-ghost { @apply border border-slate-200 bg-white text-ink hover:border-brand-500 hover:text-brand-600 }
+  .btn-soft { @apply bg-brand-50 text-brand-600 hover:bg-brand-100 }
+  .btn-wa { @apply bg-wa font-bold text-white hover:brightness-110 }
+  .link { @apply font-semibold text-brand-600 underline-offset-4 hover:underline }
+
+  .panel { @apply rounded-3xl border border-slate-200/70 bg-white p-5 shadow-soft sm:p-6 }
+  .kicker { @apply mb-1 block text-xs font-bold tracking-[.14em] text-accent-600 uppercase }
+  .h-section { @apply text-2xl sm:text-3xl }
+  .muted { @apply text-sm text-slate-500 }
+
+  .field { @apply mb-1.5 mt-4 block text-sm font-semibold }
+  .input { @apply block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 focus:outline-none }
+
+  .badge { @apply rounded-full px-2.5 py-1 text-[11px] leading-none font-bold }
+  .chip { @apply inline-flex min-h-10 items-center rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold whitespace-nowrap text-slate-600 transition hover:border-brand-300 hover:text-brand-600 }
+  .chip-on { @apply border-ink bg-ink text-white hover:border-ink hover:text-white }
+
+  .stepper { @apply flex items-center overflow-hidden rounded-full border border-slate-200 bg-white }
+  .stepper button { @apply grid size-9 place-items-center text-lg font-bold text-ink hover:bg-slate-100 disabled:opacity-30 }
+  .stepper b { @apply min-w-7 text-center text-sm }
+
+  .icon-btn { @apply grid size-11 place-items-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-ink }
+  .navlink { @apply flex flex-col items-center gap-1 rounded-2xl px-2 py-2.5 text-[11px] font-semibold text-slate-400 transition hover:bg-slate-100 hover:text-ink }
+  .navlink.on { @apply bg-brand-500 text-white shadow-lg shadow-brand-500/30 hover:bg-brand-500 hover:text-white }
+  .tablink { @apply flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold text-slate-500 }
+  .tablink.on { @apply text-brand-600 }
+
+  .hrow { @apply -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden }
+  .hrow > * { @apply w-[168px] flex-none snap-start sm:w-[220px] }
+
+  .reveal:not(.in) { @apply translate-y-6 opacity-0 }
+  .reveal { transition: opacity .6s cubic-bezier(.2,.7,.2,1) calc(var(--i, 0) * 70ms), transform .6s cubic-bezier(.2,.7,.2,1) calc(var(--i, 0) * 70ms) }
+
+  .leaflet-container { font: inherit }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important }
+  .reveal:not(.in) { opacity: 1; transform: none }
+}

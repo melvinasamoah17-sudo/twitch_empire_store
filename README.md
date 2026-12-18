@@ -1,5 +1,17 @@
 # Twitchempire Store: setup guide
 
+> **This is the Tailwind CSS version** (branch `tailwind`). It uses the same Firebase project, products, accounts and orders as the original site on `main`.
+>
+> **Styles:** the pages use Tailwind CSS classes. `src/app.css` holds the theme (TEHCS blue and orange, fonts) and shared pieces such as buttons and cards. It is built into `css/app.css`, which is committed, so Vercel needs no build step.
+> After changing classes in `index.html`, `admin.html` or `js/store.js`, rebuild the CSS once and commit both:
+>
+> ```
+> npm install      # first time only
+> npm run build    # or: npm run watch while editing
+> ```
+>
+> The store's code is in `js/store.js`.
+
 A plain website (no build step). Products, photos and the owner login use Firebase; the site is hosted on Vercel.
 
 - `index.html`: showroom, location picker and order page (sends the order to WhatsApp)

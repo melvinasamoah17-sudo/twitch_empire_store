@@ -3,3 +3,7 @@ firebase.json
 firestore.rules
 storage.rules
 README.md
+node_modules
+src
+package.json
+package-lock.json

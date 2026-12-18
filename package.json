@@ -1,0 +1,14 @@
+{
+  "name": "twitchempire-store",
+  "version": "1.0.0",
+  "description": "Twitchempire Store (Tailwind CSS version)",
+  "scripts": {
+    "build": "tailwindcss -i src/app.css -o css/app.css --minify",
+    "watch": "tailwindcss -i src/app.css -o css/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  },
+  "private": true
+}
